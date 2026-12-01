@@ -7,7 +7,6 @@
 !README.md
 docs/
 prototypes/
-creak_check/
 .claude/
 __pycache__/
 *.pyc

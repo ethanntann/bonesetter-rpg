@@ -21,7 +21,7 @@ if ($List) { $names -join ", "; exit 0 }
 # which parts a file's change can break: the first pattern that matches it. Anything not listed here
 # (the patient, the hands, the treatment, a new file...) is for every part.
 $breaks = @(
-    @("^(tools|docs|prototypes)/|^\.|^tests/(showcase|run_tests)|^main\.tscn$", "none"),
+    @("^(tools|docs|prototypes)/|^\.|^tests/run_tests", "none"),
     @("^tests/tutorial_text_fixture\.json$|^game/tutorial\.gd$|^ui/tutorial_", "tutorial"),
     @("^data/(tutorial_text|patient_lines)\.json$", "none"),     # (words: the tests read their own copy)
     @("^game/modesty\.gd$|^game/(moon_window|head_pillow)\.gd$", "modesty,start"),
