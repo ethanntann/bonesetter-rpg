@@ -19,6 +19,8 @@ var _resume: Button
 var _to_title: Button
 var to_title := Callable()               # back to the title screen (the Treatment's): "Main menu"
 var _mouse_was := Input.MOUSE_MODE_CAPTURED
+var holds_mouse := Callable()            # whether the game should have the mouse now (the browser can take it back)
+var _had_mouse := false
 var _buttons: VBoxContainer              # the menu itself...
 var _controls: VBoxContainer             # ...and the controls, shown in its place
 
@@ -54,7 +56,8 @@ func _ready() -> void:
 		close()
 		if to_title.is_valid():
 			to_title.call())
-	_button(col, "Quit", func(): get_tree().quit())
+	if not OS.has_feature("web"):
+		_button(col, "Quit", func(): get_tree().quit())
 	_show_sound()
 	_controls = VBoxContainer.new()
 	_controls.add_theme_constant_override("separation", 10)
@@ -82,6 +85,24 @@ func _button(parent: Control, text: String, on_press: Callable) -> Button:
 	b.pressed.connect(on_press)
 	parent.add_child(b)
 	return b
+
+
+## In a browser, Esc gives the mouse back to the page before the game sees the key: losing the mouse is
+## the pause. And the browser can refuse to hand it over again straight away: a click then takes it.
+func _process(_dt: float) -> void:
+	if not OS.has_feature("web") or not holds_mouse.is_valid():
+		return
+	var has := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	if _had_mouse and not has and not visible and not get_tree().paused and holds_mouse.call():
+		open()
+		_mouse_was = Input.MOUSE_MODE_CAPTURED
+	_had_mouse = has
+
+
+func _input(event: InputEvent) -> void:
+	if OS.has_feature("web") and event is InputEventMouseButton and event.pressed and not visible 			and holds_mouse.is_valid() and holds_mouse.call() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:

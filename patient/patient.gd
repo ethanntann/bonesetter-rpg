@@ -99,7 +99,17 @@ var _settled := false
 var _own := {}                       # joint key -> the body parts its own skin is on (worked out once)
 var _tidy := 0.0                     # seconds left of straightening their limbs out after a roll
 var _was_rolling := false
-var _hits := {}                      # joint key -> {part it moves -> other parts that part can hit} (built once)
+var _hits := {}                      # joint key -> [[a part it moves, the parts that can hit it]...], all by number (built once)
+var _carried := {}                      # joint key -> [the joints, the parts] that move with it (_build_carried)
+# the parts again, by number and flat (contact reads them thousands of times a tick): where each starts,
+# its length, one over that squared, its thickness, and a ball round it
+var _c_a := PackedVector3Array()
+var _c_ab := PackedVector3Array()
+var _c_inv := PackedFloat64Array()
+var _c_r := PackedFloat64Array()
+var _c_mid := PackedVector3Array()
+var _c_out := PackedFloat64Array()
+var _near := PackedInt32Array()          # (penetration: the parts near the one being looked at)
 var _floor := {}                     # this tick's floor heights under the body, by 4 cm cell (raycast once per cell)
 var _home := Vector3.ZERO             # where the body lay before any sliding
 var _start := Transform3D()          # how the patient lay when the scene began
@@ -147,6 +157,7 @@ func _build() -> void:
 			_contact_order.erase(knee)
 			_contact_order.insert(_contact_order.find(hip), knee)
 	_build_hits()
+	_build_carried()
 	posture = PatientPosture.new(self)
 	_apply()
 	_refresh_caps()
@@ -278,7 +289,7 @@ func _cap(cap_name: String, a: String, b: String, r := -1.0, thick_scale := 1.0)
 		radius = model.limb_radius(a) * skel.global_basis.get_scale().x
 	# (b: the bone at its far end, or -1 with `tip`: that point in bone a's space, on a model with no bone there)
 	caps[cap_name] = {"a": ia, "b": ib, "tip": skel.get_bone_global_rest(ia).affine_inverse() * end, "r": radius, "r0": radius,
-		"pa": Vector3.ZERO, "pb": Vector3.ZERO}
+		"pa": Vector3.ZERO, "pb": Vector3.ZERO, "i": -1}
 
 
 ## where the part ending at `role` ends, in the skeleton's rest pose: that bone if the model has it,
@@ -852,9 +863,14 @@ func _pose_between(t: float) -> void:
 
 ## pose the skeleton from the joint angles, and refresh each joint's world axes, pivot and end
 func _apply() -> void:
-	var gb := skel.global_basis
 	posture.apply_shrugs()
-	for j in order:
+	_pose(order)
+
+
+## pose these joints (in order), and work out where they and their axes are now
+func _pose(joints: Array) -> void:
+	var gb := skel.global_basis
+	for j: Joint in joints:
 		var q := Quaternion.IDENTITY
 		for i in j.axes.size():
 			q = Quaternion(j.axes[i], j.a[i] + j.base[i] + j.posture[i]) * q
@@ -884,13 +900,29 @@ func _apply() -> void:
 
 
 func _refresh_caps() -> void:
-	for c in caps.values():
+	_measure_caps(caps.values())
+
+
+func _measure_caps(some: Array) -> void:
+	for c: Dictionary in some:
 		if c.has("sa"):                              # (a part set off from its bones: the trunk, centred in the body rather than on the spine)
 			c.pa = bone_transform(c.a) * (c.sa as Vector3)
 			c.pb = bone_transform(c.b) * (c.sb as Vector3)
+		else:
+			c.pa = bone_world(c.a)
+			c.pb = bone_world(c.b) if c.b >= 0 else bone_transform(c.a) * (c.tip as Vector3)
+		var pa: Vector3 = c.pa
+		var pb: Vector3 = c.pb
+		var i: int = c.i
+		if i < 0:                                    # (not counted yet: _build_hits)
 			continue
-		c.pa = bone_world(c.a)
-		c.pb = bone_world(c.b) if c.b >= 0 else bone_transform(c.a) * (c.tip as Vector3)
+		var ab := pb - pa
+		_c_a[i] = pa
+		_c_ab[i] = ab
+		_c_inv[i] = 1.0 / maxf(ab.length_squared(), 0.0001)
+		_c_r[i] = c.r
+		_c_mid[i] = (pa + pb) * 0.5                  # (a ball round all of it: what's further off than that can't touch it)
+		_c_out[i] = pa.distance_to(pb) * 0.5 + float(c.r)
 
 
 # ---------------- contact ----------------
@@ -914,15 +946,44 @@ func _floor_under(space: PhysicsDirectSpaceState3D, p: Vector3) -> float:
 ## for each joint, which other parts each part it moves can run into (not its own parts, not the
 ## parts it's joined to): worked out once, so contact doesn't re-check names every tick
 func _build_hits() -> void:
+	var count := 0
+	for n in caps:
+		caps[n].i = count
+		count += 1
+	for v: PackedVector3Array in [_c_a, _c_ab, _c_mid]:
+		v.resize(count)
+	for v: PackedFloat64Array in [_c_inv, _c_r, _c_out]:
+		v.resize(count)
+	_hits.clear()
 	for j in order:
-		var per_part := {}
+		var per_part: Array = []                     # [[the part, the others (their numbers)]...]
 		for n in j.moves:
-			var others: Array = []
+			var others := PackedInt32Array()
 			for other in caps:
 				if not (other in j.moves) and not _attached(n, other):
-					others.append(caps[other])
-			per_part[n] = others
+					others.append(caps[other].i)
+			per_part.append([int(caps[n].i), others])
 		_hits[j.key] = per_part
+	_refresh_caps()
+
+
+## for each joint, what it carries: the joints that move when it does (itself first, in order), and the
+## parts. Worked out once: contact moves one joint at a time, many times a tick
+func _build_carried() -> void:
+	_carried.clear()
+	for j in order:
+		var joints: Array = order.filter(func(o: Joint) -> bool: return _under(o.bone, j.bone) or (o.end_bone >= 0 and _under(o.end_bone, j.bone)))
+		var parts: Array = caps.values().filter(func(c: Dictionary) -> bool: return _under(c.a, j.bone) or (int(c.b) >= 0 and _under(c.b, j.bone)))
+		_carried[j.key] = [joints, parts]
+
+
+## a bone is `top`, or hangs from it
+func _under(bone: int, top: int) -> bool:
+	while bone >= 0:
+		if bone == top:
+			return true
+		bone = skel.get_bone_parent(bone)
+	return false
 
 
 static func _attached(x: String, y: String) -> bool:
@@ -936,18 +997,40 @@ static func _attached(x: String, y: String) -> bool:
 ## if the joint were turned by `turn` about its pivot (identity = as it is now)
 func penetration(j: Joint, turn: Basis, space: PhysicsDirectSpaceState3D) -> float:
 	var total := 0.0
-	for n in j.moves:
-		var m: Dictionary = caps[n]
-		var a: Vector3 = j.pivot_w + turn * (m.pa - j.pivot_w)
-		var b: Vector3 = j.pivot_w + turn * (m.pb - j.pivot_w)
-		for t in SAMPLES:
+	var past_body := _tidy > 0.0 and j.key in LIMBS      # (a limb on its way back to where it lies isn't stopped by the body it was left lying on)
+	var carried: Array = _hits[j.key]
+	var pivot := j.pivot_w
+	for one: Array in carried:
+		var me: int = one[0]
+		var a := pivot + turn * (_c_a[me] - pivot)
+		var b := pivot + turn * (_c_a[me] + _c_ab[me] - pivot)
+		var mr := _c_r[me]
+		# only the parts near enough to be touched at all (most aren't: this is most of the work)
+		_near.clear()
+		if not past_body:
+			var mid := (a + b) * 0.5
+			var out := a.distance_to(b) * 0.5 + mr
+			var others: PackedInt32Array = one[1]
+			for o in others:
+				var far := out + _c_out[o]
+				if mid.distance_squared_to(_c_mid[o]) < far * far:
+					_near.append(o)
+		for t: float in SAMPLES:
 			var p := a.lerp(b, t)
-			var r: float = m.r * lerpf(1.0, TAPER, t)       # limbs are thinner toward the wrist / ankle
-			total += maxf(0.0, _sink(space, p, r) - SLOP)
-			if _tidy > 0.0 and j.key in LIMBS:       # (a limb on its way back to where it lies isn't stopped by the body it was left lying on)
-				continue
-			for o in _hits[j.key][n]:
-				total += maxf(0.0, r + o.r * (1.0 - GIVE) - Geom.seg_dist(p, o.pa, o.pb) - SLOP)
+			var r := mr * lerpf(1.0, TAPER, t)             # limbs are thinner toward the wrist / ankle
+			var cell := Vector2i(floori(p.x / FLOOR_CELL), floori(p.z / FLOOR_CELL))
+			var ground: Variant = _floor.get(cell)
+			if ground == null:
+				ground = _floor_under(space, p)
+			var sunk: float = float(ground) + r - p.y - SLOP   # (how far a ball there sits below the surface under it)
+			if sunk > 0.0:
+				total += sunk
+			for o in _near:
+				var oa := _c_a[o]
+				var oab := _c_ab[o]
+				var deep := r + _c_r[o] * (1.0 - GIVE) - SLOP - p.distance_to(oa + oab * clampf((p - oa).dot(oab) * _c_inv[o], 0.0, 1.0))
+				if deep > 0.0:
+					total += deep
 	return total
 
 
@@ -965,8 +1048,8 @@ func _project(space: PhysicsDirectSpaceState3D) -> void:
 			                                     # before its hip: a heel on the table straightens the knee, where the
 			                                     # hip lifted the leg, and the knee crept up bent)
 				moved = true
-				_apply()
-				_refresh_caps()
+				_pose(_carried[j.key][0])            # (only what this joint carries has moved)
+				_measure_caps(_carried[j.key][1])
 		if not moved:
 			break
 	for j in order:

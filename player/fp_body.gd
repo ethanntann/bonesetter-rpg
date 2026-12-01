@@ -28,6 +28,8 @@ extends Node3D
 @export var step_lead := 1.0                 # a step lands this many step-times of travel ahead
 
 const GROUP := "fp_body"                    # the group this node is in (so what you hold can find your hands)
+const LEAN_LIFT := 0.03                      # leaning on them, the wrists are held this far off the skin (metres)
+const DRIVE := 0.015                          # a thrust drives the hands this far into the flesh at most (metres)
 const PALMS_CROSS := 0.45                   # leaning with both hands, the fingers angle this much across each other
 const SWAP_GIVE := 0.04                     # metres either side of the line before the hands swap
 const PALM_THICK := 0.28                    # the palm's half-thickness, as a share of its length (wrist to knuckles)
@@ -209,9 +211,11 @@ func _reach_arms(dt: float) -> void:
 		if touch.has(side):
 			reach = touch[side].wrist
 		if side == gripping and grip != null:  # the gripping hand trembles as you strain, and jolts when it hits a stop
-			reach += Geom.jitter(hands.shake) + hands.recoil_offset()
+			reach += Geom.jitter(hands.shake) + _recoil(both_push)
 		elif both_push and want_pin:           # leaning on them with both hands: the other hand goes down with it
-			reach += hands.recoil_offset()
+			reach += _recoil(both_push)
+		if both_push and on_grip[side] != null:   # (the palms on the skin: the wrists a little off it)
+			reach += Vector3.UP * LEAN_LIFT
 		_reach_to(a, reach if touch.has(side) or (on_grip[side] != null) else null)
 		# elbows hang down and back at your sides, a little out, like someone working at a table
 		var shoulder := Geom.bone_world(_skel, a.upper)
@@ -224,6 +228,15 @@ func _reach_arms(dt: float) -> void:
 			_curl_fingers(a, touch[side].n, touch[side].curl)
 		else:
 			_skel.set_bone_pose_rotation(a.hand, _skel.get_bone_rest(a.hand).basis.get_rotation_quaternion())
+
+
+## how the hands are jolted. Leaning on them, a thrust drives both hands down, but only so far as flesh
+## gives (DRIVE): further, and they went right into the back
+func _recoil(leaning: bool) -> Vector3:
+	var r: Vector3 = hands.recoil_offset()
+	if leaning:
+		r.y = maxf(r.y, -DRIVE)
+	return r
 
 
 ## a hand on them at p: the skin's outward normal there (from the part it holds; a pin, from the part

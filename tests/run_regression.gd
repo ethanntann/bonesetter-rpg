@@ -7,6 +7,7 @@ extends Node
 
 func _ready() -> void:
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)   # (the game opens fullscreen; a test run stays in a window...)
+	DisplayServer.window_set_size(Vector2i(1152, 648))
 	Sfx.set_muted(true)                                                # (...and quiet)
 	var main := (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	if OS.has_environment("BONESETTER_ODD_MODEL"):   # run the whole suite as if on a very different character model

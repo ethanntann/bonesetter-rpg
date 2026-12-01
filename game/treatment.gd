@@ -101,6 +101,7 @@ func _ready() -> void:
 	add_child(ui)
 	ui.setup(player.cam, _head_point, crosshair)
 	ui.set_to_title(show_title)                      # (Esc: Main menu)
+	ui.set_holds_mouse(func() -> bool: return player.enabled)
 	_cine = Cinematics.new()
 	add_child(_cine)
 	_cine.setup(player.cam, patient)
@@ -130,11 +131,14 @@ func _ready() -> void:
 	_range = RangeReadout.new(self, arc)
 	tutorial = Tutorial.new(self)
 	_connect_signals()
-	_demos = MainDemos.new(self)                     # F1: show one mechanic at a time (a developer's tool)
-	add_child(DemoMenu.new(MainDemos.DEMOS, _demos.stage, _demos.keys()))
+	_demos = MainDemos.new(self)                     # F1: show one mechanic at a time (a developer's tool: not in the released game)
+	if OS.is_debug_build():
+		add_child(DemoMenu.new(MainDemos.DEMOS, _demos.stage, _demos.keys()))
 	_player_start = player.global_transform
 	_real_last = Clock.usec()
 	show_title.call_deferred()
+	if WarmUp.needed():
+		add_child(WarmUp.new(self))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -215,7 +219,10 @@ func show_title() -> void:
 	_set_controls(false)
 	tutorial.stop()
 	ui.hide_card()
-	ui.show_title([["Begin the day", start_day], ["Endless", next_patient], ["Quit", func(): get_tree().quit()]])
+	var ways := [["Begin the day", start_day], ["Endless", next_patient]]
+	if not OS.has_feature("web"):                    # (a web page has nothing to quit to)
+		ways.append(["Quit", func(): get_tree().quit()])
+	ui.show_title(ways)
 
 
 ## the day at court: its card first, then the first patient
@@ -267,7 +274,6 @@ func begin_visit(p: PatientProfile) -> void:
 	ui.hide_card()
 	ui.hide_title()
 	ui.letterbox(false)
-	ui.set_death_title("", 0.0)
 	hands.let_go()
 	hands.unpin()
 	patient.dress(profile.body, profile.look)
@@ -305,7 +311,7 @@ func _set_controls(on: bool) -> void:
 
 
 func _stats() -> Dictionary:
-	return {"cracks": cracks, "pains": pains, "flinches": flinches, "score": score}
+	return {"cracks": cracks, "pains": pains, "flinches": flinches, "score": score, "fines": modesty.fines()}
 
 
 func _show_summary() -> void:
@@ -327,16 +333,19 @@ func _show_death_card() -> void:
 	phase = Phase.DONE
 	_set_controls(false)
 	ui.letterbox(false)
-	ui.set_death_title("", 0.0)
 	var same := profile
 	if tutorial.active:                              # (a part died in is done again: not a death in the ledger)
 		tutorial.visit_over(false)
 		return
 	ui.log_visit(profile.display_name, false, score)
 	if court.active:
-		_day_card(CardText.death(profile, _stats()), court.done_visit(false, score))
+		var outcome := court.done_visit(false, score)
+		if outcome == "next":
+			ui.show_band_end(EndText.death(profile, _stats(), court), [["Next patient", next_in_day]])
+		else:
+			ui.show_band_end(EndText.death(profile, _stats(), null), [["The day's end", func(): show_day_end(outcome)]])
 		return
-	ui.show_card(CardText.death(profile, _stats()), [["Next patient", next_patient], ["Try again", func(): begin_visit(same)]])
+	ui.show_band_end(EndText.death(profile, _stats(), null), [["Next patient", next_patient], ["Try again", func(): begin_visit(same)]])
 
 
 ## a visit's card during the day: on to the next patient, or the day is over
@@ -359,7 +368,11 @@ func lessons_done() -> void:
 
 ## the end of the day: how it went, and the day again or endless patients
 func show_day_end(outcome: String) -> void:
-	ui.show_card(CardText.day_end(outcome, court), [["Play the day again", start_day], ["Endless", next_patient], ["Title", show_title]])
+	var ways := [["Play the day again", start_day], ["Endless", next_patient], ["Main menu", show_title]]
+	if outcome == "won":
+		ui.show_scroll_end(EndText.day_won(court), ways)
+	else:
+		ui.show_band_end(EndText.day_lost(outcome, court), ways)
 
 
 ## once every stuck joint is free (and no tightness is about to move), the visit ends soon after
@@ -751,9 +764,10 @@ func _check_death() -> void:
 		if records[key].hurt >= profile.harm_limit:
 			_die(key)
 			return
-	if score <= DEATH_MERIT:
+	var earned := score + modesty.fines()            # (only how you treat their body can kill them: fines for where your hands went don't count)
+	if earned <= DEATH_MERIT:
 		_die(hands.main_joint() if hands.is_holding() else DeathScene.FALLBACK_JOINT)
-	elif not _warned and score <= WARN_MERIT:
+	elif not _warned and earned <= WARN_MERIT:
 		_warned = true
 		say(GameData.line("near_death"), true)
 

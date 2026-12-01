@@ -26,7 +26,7 @@ const IMPACT := {
 	"free": ["bolt"],                    # the shift that frees it: lightning
 	"thrust": ["ripple", "plain"],       # your weight dropped through the back: no ink, no bones; the flesh ripples out from your hands
 }
-const RIPPLE_TIME := 0.35                # the skin's ripple runs this long (seconds), once the ink is over
+const RIPPLE_TIME := 0.6                 # the skin's ripple runs this long (seconds), once the ink is over
 
 var _t: Treatment
 

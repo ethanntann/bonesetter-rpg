@@ -9,7 +9,6 @@ const SLACK_PRESS := 0.04                # pressure counted as empty
 const SLASH_TIME := 0.55                 # how long it stays slack
 const PERFECT_SLASH := 0.25
 const TENSE_SHORTER := 0.4               # fully tense, it stays slack this much less long
-const LEARN_LONGER := 1.6                # learning it (the lessons, or the first time you meet it): it stays slack this much longer
 
 var moved := 0.0                         # mouse movement while you should be frozen
 var slack_at := -1.0                     # when it went slack (-1 = not yet)
@@ -62,7 +61,7 @@ func _slack(taps: int, flicked: bool) -> void:
 		host.crack_held_wall(key)
 	elif taps > 0:
 		_lose("Pressed")
-	elif since > SLASH_TIME * (1.0 - TENSE_SHORTER * tense) * (LEARN_LONGER if learn else 1.0):
+	elif since > SLASH_TIME * (1.0 - TENSE_SHORTER * tense):
 		_lose("Too late")
 
 

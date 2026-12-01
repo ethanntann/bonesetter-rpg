@@ -2,7 +2,7 @@ class_name ReflexDirector
 extends RefCounted
 ## Feature: the body fights back. Once a stuck joint you're pressing has given a little, the body
 ## answers with a reflex (breathing beat, pull, spasm: see game/reflexes), drawn from a shuffled bag
-## so you meet each kind in turn. The first of each kind is the tutorial (slower, explained). The
+## so you meet each kind in turn. In the lessons they are slow (time itself is: Cinematics). The
 ## reflex calls the treatment back (reflex_won / reflex_lost) when it's decided.
 
 const BRACE := 1.5                       # after you press into the red, no reflex for this long (seconds): it braces
@@ -14,7 +14,6 @@ var current: Reflex = null               # the reflex under way (or still showin
 
 var _t: Treatment
 var _bag: Array[String] = []
-var _seen := {}                          # kinds met before (no tutorial)
 var _next := FIRST_DELAY
 
 
@@ -88,8 +87,7 @@ func _maybe_start(dt: float) -> void:
 			_bag = _t.profile.reflex_kinds.duplicate()
 			_bag.shuffle()
 		kind = _bag.pop_back()
-	current = Reflex.create(kind, work[0].key, _t.profile, _t, not _seen.has(kind) or _t.tutorial.active)
-	_seen[kind] = true
+	current = Reflex.create(kind, work[0].key, _t.profile, _t, _t.tutorial.active)
 	match kind:
 		"breath":
 			Sfx.play("gasp")

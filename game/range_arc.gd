@@ -87,6 +87,12 @@ func _ready() -> void:
 	top_level = true
 	_strokes.mesh = _lines
 	_strokes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_strokes.material_override = stroke_material()
+	add_child(_strokes)
+	visible = false
+
+
+static func stroke_material() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -94,9 +100,7 @@ func _ready() -> void:
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.no_depth_test = true
 	m.render_priority = 9
-	_strokes.material_override = m
-	add_child(_strokes)
-	visible = false
+	return m
 
 
 ## the joint tensed back up (red: it locked up tighter, after a fumble): the stop jumps back and

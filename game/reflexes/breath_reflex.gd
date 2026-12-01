@@ -21,7 +21,6 @@ const RUN := Vector2i(3, 8)              # how many breaths a round lasts (outsi
 ## tempo: 1 = the patient's own pace (the usual), lower is slower, higher is faster
 const TEMPOS := [1.0, 1.0, 1.0, 0.8, 1.25, 1.45]
 const TENSE_FASTER := 0.3                # fully tense, they breathe this much faster
-const LEARN_SLOWER := 1.4                # learning it (the lessons, or the first time you meet it): the breaths this much further apart
 
 var period := 1.0
 var beats: Array[float] = []             # when each exhale lands
@@ -39,7 +38,7 @@ func _setup() -> void:
 		count = randi_range(RUN.x, RUN.y)
 		tempo = TEMPOS.pick_random()
 		notes.assign(_run_of_notes(count))
-	period = profile.beat / tempo / (1.0 + TENSE_FASTER * tense) * (LEARN_SLOWER if learn else 1.0) * randf_range(0.95, 1.05)
+	period = profile.beat / tempo / (1.0 + TENSE_FASTER * tense) * randf_range(0.95, 1.05)
 	for i in range(1, count + 1):
 		beats.append(CUE + period * i)
 		hits.append(0)

@@ -2,7 +2,7 @@ class_name GameUI
 extends CanvasLayer
 ## Everything on screen, assembled from its widgets: the to-do list (top left), merit (top right),
 ## the help bar (bottom), the speech bubble, floating words, the reflex widgets, the vignette, the
-## screen effects (flash, letterbox, death title) and the result card. The game tells it what to
+## screen effects (flash, letterbox) and the result card. The game tells it what to
 ## show (through the functions below); each widget decides how. (The force meter is ForceMeter.)
 ## Who the patient is, what they said and how often each joint was hurt are not on screen: they are
 ## on your case notes (CaseScroll), a thing you hold up with the notes key.
@@ -39,6 +39,7 @@ var _cross_shake := 0.0                  # shake_no() on the crosshair: 1 at onc
 var _pops: WorldPops
 var _effects: ScreenEffects
 var _card: ResultCard
+var _end: EndScreen
 var _title_screen: TitleScreen
 var _reveal: NameReveal
 var _lesson: TutorialBar                 # the tutorial's line, on the bottom bar
@@ -95,9 +96,11 @@ func _ready() -> void:
 	_effects = _add(self, ScreenEffects.new())
 	_reveal = _add(self, NameReveal.new())
 	_card = _add(self, ResultCard.new())
+	_end = _add(self, EndScreen.new())
 	_title_screen = _add(self, TitleScreen.new())
 	_lesson_card = _add(self, TutorialCard.new())
-	_add(self, FpsCounter.new())                     # F3: frame rate (debug)
+	if OS.is_debug_build():
+		_add(self, FpsCounter.new())                 # F3: frame rate (not in the released game)
 	_menu = _add(self, PauseMenu.new())              # Esc: resume, sound, quit
 
 
@@ -189,6 +192,15 @@ func note(text: String) -> void:
 	_scroll.note(text)
 
 
+## draw the impact frame, or the case notes, once behind the title page (WarmUp)
+func warm_impact(at: Vector2, looks: PatientLooks) -> void:
+	_effects.impact(at, true, looks, ["bolt", "shock", "lines"])
+
+
+func warm_notes(on: bool) -> void:
+	_scroll.visible = on
+
+
 ## your case notes are out (or on their way out)
 func is_notes_up() -> bool:
 	return _scroll.is_up()
@@ -233,17 +245,27 @@ func letterbox(on: bool) -> void:
 	_effects.letterbox(on)
 
 
-func set_death_title(text: String, alpha: float) -> void:
-	_effects.set_title(text, alpha)
-
-
 ## buttons: [[label, Callable], ...]
 func show_card(bbcode: String, buttons: Array) -> void:
+	_end.visible = false
 	_card.open(bbcode, buttons)
+
+
+## the day won: an imperial scroll (EndScreen.open_scroll)
+func show_scroll_end(data: Dictionary, buttons: Array) -> void:
+	_card.visible = false
+	_end.open_scroll(data, buttons)
+
+
+## a patient dead, or the day lost: the black band (EndScreen.open_band)
+func show_band_end(data: Dictionary, buttons: Array) -> void:
+	_card.visible = false
+	_end.open_band(data, buttons)
 
 
 func hide_card() -> void:
 	_card.visible = false
+	_end.visible = false
 
 
 ## the title screen, with these buttons: [[label, Callable], ...]
@@ -282,13 +304,18 @@ func flash_title(text: String, sec: float) -> void:
 
 
 func is_card_shown() -> bool:
-	return _card.visible
+	return _card.visible or _end.visible
 
 
 ## the Esc menu is open (the game is paused)
 ## where the Esc menu's "Main menu" goes
 func set_to_title(go: Callable) -> void:
 	_menu.to_title = go
+
+
+## whether you're playing right now, so the mouse should be the game's (for the browser: PauseMenu)
+func set_holds_mouse(holds: Callable) -> void:
+	_menu.holds_mouse = func() -> bool: return holds.call() and not _scroll.is_up()
 
 
 func is_menu_open() -> bool:
@@ -382,12 +409,12 @@ func show_slash(at: Variant, now: float, straight := false) -> void:
 	_reflex.show_slash(at, now, straight)
 
 
-## the screen edge glow (alpha = strength)
 ## how tense the patient is (0 calm .. 1 flinching): the gauge at the bottom centre
 func set_tension(value: float) -> void:
 	_tension.set_tension(value)
 
 
+## the screen edge glow (alpha = strength)
 func set_vignette(c: Color) -> void:
 	_vignette.modulate = c
 

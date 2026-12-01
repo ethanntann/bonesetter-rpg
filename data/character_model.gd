@@ -52,6 +52,7 @@ var skel: Skeleton3D
 var look := DEFAULT_LOOK.duplicate()
 var _trunk := Vector2.ZERO               # the trunk's middle (x: how far in front of the spine) and half its depth (y), model units; zero: not measured
 var _radius := {}                        # limb bone -> how thick the limb is at its start (model units; limb_radius())
+static var _measured := {}               # a body -> [its trunk, its limbs' radii]: measured once (it goes through every vertex)
 var _parts := {}                         # part name -> MeshInstance3D
 
 
@@ -314,6 +315,15 @@ static func _turn_from(rest: Dictionary, bone: String, pivot: Vector3, turn: Bas
 ## measure each limb's thickness (_radius) from the skin that moves with it: how far its vertices
 ## lie from the bone, along the middle of it (the ends are joints, where the skin is shared)
 func _measure(meshes: Array, old: Skeleton3D, bound: Dictionary) -> void:
+	var key := source.resource_path + body
+	if not _measured.has(key):
+		_measure_skin(meshes, old, bound)
+		_measured[key] = [_trunk, _radius.duplicate()]
+	_trunk = _measured[key][0]
+	_radius = (_measured[key][1] as Dictionary).duplicate()
+
+
+func _measure_skin(meshes: Array, old: Skeleton3D, bound: Dictionary) -> void:
 	const LIMBS := {"UpperArm": "LowerArm", "LowerArm": "Hand", "UpperLeg": "LowerLeg", "LowerLeg": "Foot"}
 	var found := {}                                  # bone -> [radius, as if at the start]
 	for mi: MeshInstance3D in meshes:

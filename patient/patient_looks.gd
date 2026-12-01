@@ -14,8 +14,8 @@ const HOT_COLOR := Color(1.0, 0.8, 0.3)
 ## small bones left out of the x-ray skeleton
 const SKIP_BONES := ["Thumb", "Index", "Middle", "Ring", "Little", "_End", "Toes", "Eye", "Jaw"]
 
-const RIPPLE_REACH := 0.55               # a ripple's crest runs this far out (metres)...
-const RIPPLE_HEIGHT := 0.03              # ...standing this proud of the skin at first (metres), sinking as it goes
+const RIPPLE_REACH := 0.8                # a ripple's crest runs this far out (metres)...
+const RIPPLE_HEIGHT := 0.045              # ...standing this proud of the skin at first (metres), sinking as it goes
 const WEIGHT_FLATTENS := 0.05            # your full weight on their back presses the chest this much flatter
 
 var breath := 0.0                    # chest rise 0..1
@@ -363,7 +363,7 @@ func _run_ripple() -> void:
 		return
 	var t: float = (Clock.usec() - int(_ripple.start)) / 1000000.0 - float(_ripple.after)
 	var life := t / float(_ripple.sec)
-	var height := 0.0 if t < 0.0 else RIPPLE_HEIGHT * (1.0 - life)
+	var height := 0.0 if t < 0.0 else RIPPLE_HEIGHT * sqrt(maxf(0.0, 1.0 - life))
 	if life >= 1.0:
 		_ripple = {}
 		height = 0.0
@@ -371,4 +371,4 @@ func _run_ripple() -> void:
 		r.set_shader_parameter("height", height)
 		if height > 0.0:
 			r.set_shader_parameter("center", _ripple.at)
-			r.set_shader_parameter("radius", RIPPLE_REACH * (1.0 - pow(1.0 - clampf(life, 0.0, 1.0), 3.0)))
+			r.set_shader_parameter("radius", RIPPLE_REACH * (1.0 - pow(1.0 - clampf(life, 0.0, 1.0), 1.5)))

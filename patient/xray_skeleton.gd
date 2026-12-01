@@ -41,6 +41,7 @@ const SIZE_RANGE := Vector2(0.6, 2.0)
 
 static var MASK_MATERIAL: ShaderMaterial = _mask_material()
 
+static var _reached := {}                # what _reach found, so each body is measured once
 var rig: BodyRig                         # which of the patient's bones is which (set before setup)
 var _patient_skel: Skeleton3D
 var _skel: Skeleton3D                    # the model's skeleton
@@ -308,6 +309,13 @@ func _patient_meshes() -> Array:
 ## the furthest any vertex of the named bones (name contains one of `names`) lies from `base` along
 ## `dir`, in the rest pose, in the world
 static func _reach(skel: Skeleton3D, meshes: Array, names: Array, base: Vector3, dir: Vector3) -> float:
+	var key := hash([names, snappedf(skel.global_basis.get_scale().x, 0.0001), meshes.map(func(m: MeshInstance3D) -> int: return m.mesh.get_instance_id() if m.mesh else 0)])
+	if not _reached.has(key):                      # (it goes through every vertex: the same body again is looked up)
+		_reached[key] = _find_reach(skel, meshes, names, base, dir)
+	return _reached[key]
+
+
+static func _find_reach(skel: Skeleton3D, meshes: Array, names: Array, base: Vector3, dir: Vector3) -> float:
 	var best := 0.0
 	for mi in meshes:
 		var m3 := mi as MeshInstance3D

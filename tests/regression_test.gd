@@ -3,9 +3,12 @@ extends Node
 ## FAIL per check, then quits (exit code = number of failures). Run tests/regression.tscn (F6 in
 ## the editor, or `godot --path . res://tests/regression.tscn`). It drives the game through its own
 ## internals, so if you rename something it reads, update it here too.
+## It is in named parts (_parts), and tests/run_tests.ps1 runs them: -Only one,two for just those, or
+## all of them shared out between a few copies side by side.
 var g: Treatment
 var passed := 0
 var failed: Array[String] = []
+var _seed := SEED
 var _next_tap := 0.0
 var _beat_done := -1
 var _shoving := false                    # the scripted hands' aim past a stop counts as shoving at it (only for the check about that)
@@ -20,16 +23,12 @@ const SEED := 1
 
 
 func _ready() -> void:
-	var run_seed := int(OS.get_environment("BONESETTER_SEED")) if OS.has_environment("BONESETTER_SEED") else SEED
-	seed(run_seed)
+	_seed = int(OS.get_environment("BONESETTER_SEED")) if OS.has_environment("BONESETTER_SEED") else SEED
+	seed(_seed)
 	Tutorial.words_file = "res://tests/tutorial_text_fixture.json"   # (fixed words to test against: the game's own file is edited freely)
-	print("SEED ", run_seed)
+	print("SEED ", _seed)
 	g = get_parent()
 	g.hands.reach = 100.0
-	_check("sounds: the cut cracks and grunts and the made pops and crackles are all found, and no moan is left",
-		Sfx._streams.crack.size() == 7 and Sfx._streams.pop.size() == 8 and Sfx._streams.crackle.size() == 6 and Sfx._streams.voice_man.size() == 5 and Sfx._streams.voice_woman.size() == 9
-		and not str(Sfx.RECORDED).contains("Moan"), "%s" % [Sfx._streams.keys()])
-	_check("babble: a blip for every letter", Sfx._letters.size() == 26)
 	_run.call_deferred()
 
 
@@ -243,9 +242,67 @@ func _notice(j: Joint, w: StuckWall) -> void:
 		_seen.ready = true
 
 
+## the parts, in order: each starts with a fresh patient, so any can run alone (BONESETTER_ONLY, below)
+func _parts() -> Dictionary:
+	return {"start": _part_start,
+		"day": _part_day,
+		"visit1": _part_visit1,
+		"kinds": _part_kinds,
+		"poorpin": _part_poorpin,
+		"drag": _part_drag,
+		"sidepin": _part_sidepin,
+		"slash": _part_slash,
+		"dislocation": _part_dislocation,
+		"showing": _part_showing,
+		"music": _part_music,
+		"reflexes": _part_reflexes,
+		"modesty": _part_modesty,
+		"small": _part_small,
+		"bodies": _part_bodies,
+		"hurting": _part_hurting,
+		"midback": _part_midback,
+		"arms": _part_arms,
+		"lowback": _part_lowback,
+		"faceup": _part_faceup,
+		"pelvis": _part_pelvis,
+		"hip": _part_hip,
+		"anywhere": _part_anywhere,
+		"opening": _part_opening,
+		"tutorial": _tutorial_run}
+
+
+## run the parts asked for: all of them, or only those named in the environment variable BONESETTER_ONLY
+## ("modesty,tutorial"; tests/run_tests.ps1 -Only), each with its own fixed seed, so a part goes the same alone as
+## with the rest
 func _run() -> void:
 	await _wait(0.5)
-	# ---------------- the day at court ----------------
+	var parts := _parts()
+	var only: Array = Array(OS.get_environment("BONESETTER_ONLY").split(",", false)) if OS.has_environment("BONESETTER_ONLY") else parts.keys()
+	for n: String in only:
+		if not parts.has(n):
+			_check("there is a part called \"%s\" (they are: %s)" % [n, ", ".join(parts.keys())], false)
+			continue
+		seed(_seed + hash(n))
+		_seen.clear()
+		var t0 := Time.get_ticks_msec()             # (real time: how long it took to run, not game time)
+		await (parts[n] as Callable).call()
+		_release()
+		Input.action_release("press")
+		print("PART  ", n, " ", snappedf((Time.get_ticks_msec() - t0) / 1000.0, 0.1), " s")
+	_report()
+
+
+# ---------------- the parts ----------------
+
+func _part_start() -> void:
+	_check("sounds: the cut cracks and grunts and the made pops and crackles are all found, and no moan is left",
+		Sfx._streams.crack.size() == 7 and Sfx._streams.pop.size() == 8 and Sfx._streams.crackle.size() == 6 and Sfx._streams.voice_man.size() == 5 and Sfx._streams.voice_woman.size() == 9
+		and not str(Sfx.RECORDED).contains("Moan"), "%s" % [Sfx._streams.keys()])
+	_check("babble: a blip for every letter", Sfx._letters.size() == 26)
+
+
+## the day at court
+func _part_day() -> void:
 	_check("the game opens on its title screen, with nobody on the table yet", g.ui.is_title_shown() and g.phase == Treatment.Phase.WAITING)
 	var day := CourtDay.new()
 	day.begin()
@@ -263,7 +320,10 @@ func _run() -> void:
 	day.begin()
 	day.at = day.count() - 1
 	_check("the day: the Emperor dying on your table ends it", day.done_visit(false, 0) == "executed")
-	# ---------------- visit 1 ----------------
+
+
+## visit 1
+func _part_visit1() -> void:
 	await _visit("arm1", ["breath"], 1, Vector2i(2, 2))
 	_check("visit 1: patient with a stuck left shoulder", g.problems() == ["arm1"])
 	var bub := g.ui._bubble
@@ -408,7 +468,9 @@ func _run() -> void:
 	await _wait(0.6)
 	_check("bone vision off", not g.bone_vision and g.patient.looks.xray() < 0.5)
 
-	# ---------------- visits 2 and 3: the pull, then the spasm (which cracks with its own slash) ----------------
+
+## visits 2 and 3: the pull, then the spasm (which cracks with its own slash)
+func _part_kinds() -> void:
 	for kind in ["pull", "spasm"]:
 		_seen.clear()
 		await _visit("arm1", [kind], 1, Vector2i(1, 1))
@@ -421,7 +483,9 @@ func _run() -> void:
 		_check("%s: passed it and cracked the joint" % kind, freed2 and g.cracks == 1 and w2.reflexes_passed >= 1, "cracks %d, passed %d" % [g.cracks, w2.reflexes_passed])
 		_release()
 
-	# ---------------- a pin that doesn't hold: nothing gives, no reflex, the body slides ----------------
+
+## a pin that doesn't hold: nothing gives, no reflex, the body slides
+func _part_poorpin() -> void:
 	_seen.clear()
 	await _visit("arm1", ["breath"], 1, Vector2i(1, 1))
 	var wp := g.patient.get_joint("arm1").open_wall()
@@ -451,7 +515,9 @@ func _run() -> void:
 	_check("...and the meter says so: no pressure would be enough", StuckRules.give_press(wp, g.profile, 0.0, StuckRules.pin_holds(g.hands.pin_hold("arm1"))) > StuckRules.rough_press(wp, g.profile))
 	_release()
 
-	# ---------------- dragged a little past the stop, then pressing: it comes back to the stop, unhurt ----------------
+
+## dragged a little past the stop, then pressing: it comes back to the stop, unhurt
+func _part_drag() -> void:
 	await _visit("arm1", ["breath"], 1, Vector2i(2, 2))
 	var jd := g.patient.get_joint("arm1")
 	var wd := jd.open_wall()
@@ -483,7 +549,9 @@ func _run() -> void:
 		"meter %.2f -> %.2f, past the stop by %.2f -> %.2f, pains %d" % [nearly, meter_after, past_by, settled, g.pains])
 	_release()
 
-	# ---------------- a pin beside the shoulder holds it: anywhere across the upper trunk ----------------
+
+## a pin beside the shoulder holds it: anywhere across the upper trunk
+func _part_sidepin() -> void:
 	await _visit("arm1", ["breath"], 1, Vector2i(1, 1))
 	var chest: Dictionary = g.patient.caps.torso
 	var across: Vector3 = g.patient.body_axes()[0]
@@ -496,7 +564,9 @@ func _run() -> void:
 		and g.patient.hold_quality("arm1", on_belly) < StuckRules.FULL_PIN and g.patient.hold_quality("arm1", on_arm) < StuckRules.FULL_PIN,
 		"by the shoulder %.2f, the other side %.2f, belly %.2f, the arm %.2f" % [g.patient.hold_quality("arm1", by_shoulder), g.patient.hold_quality("arm1", other_side), g.patient.hold_quality("arm1", on_belly), g.patient.hold_quality("arm1", on_arm)])
 
-	# ---------------- a slash too early: the limb jerks, and that isn't a hurt ----------------
+
+## a slash too early: the limb jerks, and that isn't a hurt
+func _part_slash() -> void:
 	await _visit("arm1", ["breath"], 1, Vector2i(1, 1))
 	var we := g.patient.get_joint("arm1").open_wall()
 	_grab("uparm1")
@@ -527,7 +597,9 @@ func _run() -> void:
 	_check("a slash too early jerks the limb without hurting them", g.pains == pains_e and g.cracks == 0, "pains %d -> %d, limb speed up to %.1f m/s" % [pains_e, g.pains, fastest])
 	_release()
 
-	# ---------------- a dislocated shoulder: pull, line up, swing home ----------------
+
+## a dislocated shoulder: pull, line up, swing home
+func _part_dislocation() -> void:
 	var pd := PatientGenerator.make(0)
 	pd.pool.assign(["arm1"])
 	pd.problem_count = 1
@@ -582,7 +654,9 @@ func _run() -> void:
 	_release()
 	await _until(func(): return not g.cine.is_playing(), 5.0)
 
-	# ---------------- every stuck joint but the pelvis shows it before you touch it ----------------
+
+## every stuck joint but the pelvis shows it before you touch it
+func _part_showing() -> void:
 	for shown in ["wrist1", "ankle-1", "arch", "neck", "knee1"]:
 		await _visit(shown, ["breath"], 1, Vector2i(1, 1))
 		await _wait(0.8)
@@ -592,7 +666,9 @@ func _run() -> void:
 			held_off = maxf(held_off, absf(pv))
 		_check("%s: stuck, it's held visibly off its rest before you touch it" % shown, g.problems() == [shown] and held_off > 0.1, "problems %s, held off by %.2f rad" % [g.problems(), held_off])
 
-	# ---------------- the music: one made-up melody from the find on, whatever the mechanic ----------------
+
+## the music: one made-up melody from the find on, whatever the mechanic
+func _part_music() -> void:
 	_seen.clear()
 	await _visit("arm1", ["breath"], 1, Vector2i(2, 2))
 	var before_find := g.melody.heard.size()
@@ -636,7 +712,9 @@ func _run() -> void:
 			"in 30 melodies: %d leaps of a fifth or more, %d ornamented notes, %d of 60 halves at rest" % [leaps, dressed, rests])
 	g.melody.reset()
 
-	# ---------------- the tug of war can be won by ordinary hands, on any patient ----------------
+
+## the tug of war can be won by ordinary hands, on any patient
+func _part_reflexes() -> void:
 	var most_taps := 0.0
 	var least_taps := 99.0
 	for visit_n in [0, 5, 10, 20, 40]:
@@ -660,32 +738,6 @@ func _run() -> void:
 		await get_tree().process_frame
 	_check("one flick, one shift: the mouse moving on just after a shift doesn't shift it again", g.shifts == 1 and not w2.done and g.patient.get_joint("arm1").is_stuck(), "shifts %d, freed %s" % [g.shifts, w2.done])
 	_release()
-	await _visit("arm1", ["breath"], 1, Vector2i(1, 1), "woman")
-	var m_pc: Dictionary = g.patient.caps.torso
-	var m_facing: Vector3 = g.patient.body_axes()[2]
-	var m_across: Vector3 = g.patient.body_axes()[0]
-	var m_breast: Vector3 = (m_pc.pa as Vector3).lerp(m_pc.pb, 0.66) + (m_facing * 0.85 + m_across * 0.5) * float(m_pc.r)
-	var m_sternum: Vector3 = (m_pc.pa as Vector3).lerp(m_pc.pb, 0.66) + m_facing * float(m_pc.r)
-	var m_upper: Vector3 = (m_pc.pa as Vector3).lerp(m_pc.pb, 0.79) + (m_facing * 0.85 + m_across * 0.5) * float(m_pc.r)
-	var m_tc: Dictionary = g.patient.caps["thigh1"]
-	var m_seat: Vector3 = (m_tc.pa as Vector3).lerp(m_tc.pb, 0.12) - m_facing * float(m_tc.r)
-	var m_zones := [g.modesty.zone("torso", m_breast), g.modesty.zone("thigh1", m_seat), g.modesty.zone("torso", g.patient.pin_spots("arm1")[0]), g.modesty.zone("torso", g.patient.pin_spots("leg1")[0]),   # (arm1 is stuck: its spot is let off; the hips are out of the areas anyway)
-		g.modesty.zone("torso", m_sternum), g.modesty.zone("torso", m_upper)]
-	_check("modesty: a woman's breasts and the buttocks are private; the spots the work uses (the upper chest, the hips) aren't, nor the breastbone, nor a hold on the upper chest off its pin spot", m_zones == ["chest", "seat", "", "", "", ""], str(m_zones))
-	var m_merit := g.score
-	g.tension = 0.0
-	g.modesty.touched("torso", m_breast)
-	var m_warned: bool = g.modesty.offences == 1 and g.score == m_merit and g.tension > 0.3
-	g.game_time += 2.0
-	_grab("uparm1")
-	g.modesty.touched("torso", m_breast)
-	_check("modesty: the first time a warning (they tense); after that it costs merit and they knock your hands away", m_warned and g.modesty.offences == 2 and g.score == m_merit - Modesty.COST and not g.hands.is_holding(),
-		"offences %d, merit %d -> %d, holding %s" % [g.modesty.offences, m_merit, g.score, g.hands.is_holding()])
-	g.modesty.touched("torso", m_breast)
-	_check("modesty: one action (a grab and a pin together) is one offence", g.modesty.offences == 2)
-	await _visit("arm1", ["breath"], 1, Vector2i(1, 1), "man")
-	var m_his: Vector3 = (g.patient.caps.torso.pa as Vector3).lerp(g.patient.caps.torso.pb, 0.66) + ((g.patient.body_axes()[2] as Vector3) * 0.85 + (g.patient.body_axes()[0] as Vector3) * 0.5) * float(g.patient.caps.torso.r)
-	_check("modesty: a man's chest isn't private (his buttocks are); and a new visit starts clean", g.modesty.offences == 0 and g.modesty.zone("torso", m_his) == "")
 	var was_tense := g.tension
 	g.tension = 0.0
 	var calm_breath := Reflex.create("breath", "arm1", g.profile, g, true) as BreathReflex   # (learning: the patient's own tempo, so only the tension differs)
@@ -704,15 +756,60 @@ func _run() -> void:
 	_check("breath: every beat's PERFECT shows the moment it's hit, however close together (not dropped as a repeat)", g.ui._pops._pops.size() == pops_before + 1, "%d -> %d" % [pops_before, g.ui._pops._pops.size()])
 	_check("breath: a dot you hit swells and shrinks back (in place); the others don't", absf(float(hop_data.beats[0][2]) - 0.16) < 0.001 and float(hop_data.beats[1][2]) < 0.0
 		and ReflexBar._pop(0.05) > 0.5 and ReflexBar._pop(0.16) < ReflexBar._pop(0.05) and ReflexBar._pop(0.3) == 0.0 and ReflexBar._pop(-1.0) == 0.0, str(hop_data.beats))
-	var learn_breath := Reflex.create("breath", "arm1", g.profile, g, true) as BreathReflex
-	var known_breath := Reflex.create("breath", "arm1", g.profile, g, false) as BreathReflex
-	var learn_pull := Reflex.create("pull", "arm1", g.profile, g, true) as PullReflex
-	var known_pull := Reflex.create("pull", "arm1", g.profile, g, false) as PullReflex
-	_check("reflexes: learning one (the lessons, or the first time) is slow: breaths further apart, a longer tug", learn_breath.period > g.profile.beat * 1.3 and known_pull.window_end < learn_pull.window_end,
-		"breath %.2f s (beat %.2f), tug %.2f vs %.2f s" % [learn_breath.period, g.profile.beat, learn_pull.window_end, known_pull.window_end])
+	await _visit("arm1", ["breath"], 1, Vector2i(1, 1))
+	_grab("uparm1")
+	_pin()
+	await _work("arm1", func(): return g.reflex != null, 20.0)
+	await get_tree().process_frame
+	_check("reflexes: outside the lessons they're at full speed, the first you meet too", g.reflex != null and not g.reflex.learn and not g._reflexes.learning() and Engine.time_scale == 1.0, "learn %s, time %.2f" % [g.reflex.learn if g.reflex else null, Engine.time_scale])
+	_release()
 	_check("reflexes: a tense body fights harder (it breathes faster)", tense_breath.tense == 1.0 and calm_breath.tense == 0.0 and tense_breath.period < calm_breath.period * 0.9, "calm %.2f s, tense %.2f s" % [calm_breath.period, tense_breath.period])
 
-	# ---------------- the small joints: a wrist, an ankle ----------------
+
+## the room, and hands where they shouldn't be
+func _part_modesty() -> void:
+	await _visit("arm1", ["breath"], 1, Vector2i(1, 1), "woman")
+	await _wait(1.5)
+	var pillow := g.get_parent().get_node("Table/Pillow") as HeadPillow
+	var head_now := g.patient.bone_world(g.patient.bone_index("Head"))
+	_check("the pillow lies under their head, and nothing of it is solid", Vector2(pillow.global_position.x - head_now.x, pillow.global_position.z - head_now.z).length() < 0.15 and pillow.find_children("*", "CollisionShape3D", true, false).is_empty(), "pillow %s, head %s" % [pillow.global_position, head_now])
+	var wall_hit := g.patient.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(0, 1.0, -1.0), Vector3(0, 1.0, -5.0)))
+	_check("the room's far wall is solid: you can't walk out of the window", not wall_hit.is_empty() and absf((wall_hit.position as Vector3).z + 2.8) < 0.1, str(wall_hit.get("position")))
+	var m_pc: Dictionary = g.patient.caps.torso
+	var m_facing: Vector3 = g.patient.body_axes()[2]
+	var m_across: Vector3 = g.patient.body_axes()[0]
+	var m_breast: Vector3 = (m_pc.pa as Vector3).lerp(m_pc.pb, 0.66) + (m_facing * 0.85 + m_across * 0.5) * float(m_pc.r)
+	var m_sternum: Vector3 = (m_pc.pa as Vector3).lerp(m_pc.pb, 0.66) + m_facing * float(m_pc.r)
+	var m_upper: Vector3 = (m_pc.pa as Vector3).lerp(m_pc.pb, 0.79) + (m_facing * 0.85 + m_across * 0.5) * float(m_pc.r)
+	var m_tc: Dictionary = g.patient.caps["thigh1"]
+	var m_seat: Vector3 = (m_tc.pa as Vector3).lerp(m_tc.pb, 0.12) - m_facing * float(m_tc.r)
+	var m_zones := [g.modesty.zone("torso", m_breast), g.modesty.zone("thigh1", m_seat), g.modesty.zone("torso", g.patient.pin_spots("arm1")[0]), g.modesty.zone("torso", g.patient.pin_spots("leg1")[0]),   # (arm1 is stuck: its spot is let off; the hips are out of the areas anyway)
+		g.modesty.zone("torso", m_sternum), g.modesty.zone("torso", m_upper)]
+	_check("modesty: a woman's breasts and the buttocks are private; the spots the work uses (the upper chest, the hips) aren't, nor the breastbone, nor a hold on the upper chest off its pin spot", m_zones == ["chest", "seat", "", "", "", ""], str(m_zones))
+	var m_merit := g.score
+	g.tension = 0.0
+	g.modesty.touched("torso", m_breast)
+	var m_warned: bool = g.modesty.offences == 1 and g.score == m_merit and absf(g.tension - Modesty.WARN_TENSES) < 0.01
+	g.game_time += 2.0
+	_grab("uparm1")
+	g.modesty.touched("torso", m_breast)
+	_check("modesty: the first time a warning (they tense); after that it costs merit and they knock your hands away", m_warned and g.modesty.offences == 2 and g.score == m_merit - Modesty.COST and not g.hands.is_holding(),
+		"offences %d, merit %d -> %d, holding %s" % [g.modesty.offences, m_merit, g.score, g.hands.is_holding()])
+	g.modesty.touched("torso", m_breast)
+	_check("modesty: one action (a grab and a pin together) is one offence", g.modesty.offences == 2)
+	for i in 8:
+		g.game_time += 2.0
+		g.modesty.touched("torso", m_breast)
+		await get_tree().process_frame
+	_check("modesty: however often, it tenses them only so far: no hurt, no flinch, and they don't die of it", g.phase == Treatment.Phase.PLAY and g.pains == 0 and g.flinches == 0 and g.tension > 0.5 and g.tension <= Modesty.TENSEST and g.modesty.offences == 10 and g.score == m_merit - 9 * Modesty.COST and g.modesty.fines() == 9 * Modesty.COST,
+		"phase %s, pains %d, flinches %d, tension %.2f, merit %d" % [g.phase, g.pains, g.flinches, g.tension, g.score])
+	await _visit("arm1", ["breath"], 1, Vector2i(1, 1), "man")
+	var m_his: Vector3 = (g.patient.caps.torso.pa as Vector3).lerp(g.patient.caps.torso.pb, 0.66) + ((g.patient.body_axes()[2] as Vector3) * 0.85 + (g.patient.body_axes()[0] as Vector3) * 0.5) * float(g.patient.caps.torso.r)
+	_check("modesty: a man's chest isn't private (his buttocks are); and a new visit starts clean", g.modesty.offences == 0 and g.modesty.zone("torso", m_his) == "")
+
+
+## the small joints: a wrist, an ankle
+func _part_small() -> void:
 	for small in [["wrist1", "hand1"], ["ankle-1", "foot-1"]]:
 		_seen.clear()
 		await _visit(small[0], ["breath"], 1, Vector2i(1, 1))
@@ -726,7 +823,9 @@ func _run() -> void:
 		_release()
 		await _until(func(): return not g.cine.is_playing(), 5.0)
 
-	# ---------------- both bodies: a woman and a man, each built, dressed and treated ----------------
+
+## both bodies: a woman and a man, each built, dressed and treated
+func _part_bodies() -> void:
 	for body in ["woman", "man", "woman"]:
 		_seen.clear()
 		await _visit("arm1", ["breath"], 1, Vector2i(1, 1), body)
@@ -755,7 +854,9 @@ func _run() -> void:
 		_release()
 		await _until(func(): return not g.cine.is_playing(), 5.0)
 
-	# ---------------- visit 3: hurting, rolling, death ----------------
+
+## visit 3: hurting, rolling, death
+func _part_hurting() -> void:
 	await _visit("arm1", ["breath"], 1, Vector2i(1, 1))
 	_grab("uparm-1")
 	var pains := g.pains
@@ -824,7 +925,7 @@ func _run() -> void:
 	await _until(func(): return g.death.crunched, 3.0)
 	_check("death: the joint breaks", g.death.crunched)
 	var dcard := await _until(func(): return g.phase == Treatment.Phase.DONE and g.ui.is_card_shown(), 8.0)
-	_check("death card", dcard)
+	_check("death: the black band, with their name, what they are, and the way on", dcard and g.ui._end.visible and not g.ui._card.visible and g.ui._end.text().contains(g.profile.first_name().to_upper() + " HAS DIED") and g.ui._end.button_labels() == ["Next patient", "Try again"], "%s %s" % [g.ui._end.text(), g.ui._end.button_labels()])
 	g.next_patient()
 	await _until(func(): return not g.records.is_empty(), 6.0)
 	_check("next patient after a death", g.phase == Treatment.Phase.PLAY)
@@ -854,7 +955,9 @@ func _run() -> void:
 		last = elbow.a[0]
 	_check("an arm let go over the body lands on it (the elbow stays down, no twitching)", most < 0.3 and flips <= 2, "elbow up to %.2f rad, %d flips" % [most, flips])
 
-	# ---------------- the mid-back: the body-weight thrust ----------------
+
+## the mid-back: the body-weight thrust
+func _part_midback() -> void:
 	await _visit("arch", ["breath"], 1, Vector2i(1, 1))
 	_check("the mid-back comes in stuck", g.problems() == ["arch"], str(g.problems()))
 	_lying_y = (g.patient.caps.torso.pa as Vector3).y
@@ -924,7 +1027,9 @@ func _run() -> void:
 	_release()
 	await _until(func(): return not g.cine.is_playing(), 5.0)
 
-	# ---------------- rolled face down, their arms don't lie across the back ----------------
+
+## rolled face down, their arms don't lie across the back
+func _part_arms() -> void:
 	for way in [1, -1]:
 		await _visit("arm1", ["breath"], 1, Vector2i(1, 1))
 		for turn in 2:
@@ -946,7 +1051,9 @@ func _run() -> void:
 		seen_cam.global_transform = seen_was
 		_check("rolled face down (%s), the pelvis, lower back and mid-back are all clear to put a hand on, from either side" % ("one way" if way > 0 else "the other way"), g.patient.pose_index() == 0 and clear == 6, "pose %d, %d of 6 clear" % [g.patient.pose_index(), clear])
 
-	# ---------------- the lower back: also put right by a thrust, face down ----------------
+
+## the lower back: also put right by a thrust, face down
+func _part_lowback() -> void:
 	_seen.clear()
 	for attempt in 6:                            # (a short-ranged back doesn't always have room for a stuck spot: ask again)
 		await _visit("bend", ["breath"], 1, Vector2i(1, 1))
@@ -967,7 +1074,9 @@ func _run() -> void:
 	_release()
 	await _until(func(): return not g.cine.is_playing(), 5.0)
 
-	# ---------------- face up, the spine's problems don't answer to hands on the front ----------------
+
+## face up, the spine's problems don't answer to hands on the front
+func _part_faceup() -> void:
 	for attempt in 6:
 		await _visit("bend", ["breath"], 1, Vector2i(1, 1))
 		if g.problems() == ["bend"]:
@@ -981,7 +1090,9 @@ func _run() -> void:
 	_check("face up, stacked hands on the chest don't work the lower back: no meter, nothing gives", g.patient.pose_index() == 2 and g.thrust.work().is_empty() and not g.ui._force.visible and fw != null and fw.give < 0.02, "pose %d, work %s, meter %s" % [g.patient.pose_index(), not g.thrust.work().is_empty(), g.ui._force.visible])
 	_release()
 
-	# ---------------- the pelvis: the third thrust, at the base of the spine ----------------
+
+## the pelvis: the third thrust, at the base of the spine
+func _part_pelvis() -> void:
 	_seen.clear()
 	await _visit("pelvis", ["breath"], 1, Vector2i(1, 1))
 	g.patient.lie_face_down()
@@ -1001,7 +1112,9 @@ func _run() -> void:
 	_release()
 	await _until(func(): return not g.cine.is_playing(), 5.0)
 
-	# ---------------- a dislocated hip: the same reduction as a shoulder ----------------
+
+## a dislocated hip: the same reduction as a shoulder
+func _part_hip() -> void:
 	var ph := PatientGenerator.make(0)
 	ph.pool.assign(["leg1"])
 	ph.problem_count = 1
@@ -1026,7 +1139,9 @@ func _run() -> void:
 	_release()
 	await _until(func(): return not g.cine.is_playing(), 5.0)
 
-	# ---------------- a thrust anywhere: hands stacked on a spot ----------------
+
+## a thrust anywhere: hands stacked on a spot
+func _part_anywhere() -> void:
 	_seen.clear()
 	await _visit("arm1", ["breath"], 1, Vector2i(1, 1))
 	var sj := g.patient.get_joint("arm1")
@@ -1070,7 +1185,10 @@ func _run() -> void:
 	_check("stacked hands: a thrust on it hurts the shoulder, and doesn't shift it", sj.is_stuck() and g.cracks == 0 and g.record("arm1").hurt == 1, "hurt %d, cracks %d" % [g.record("arm1").hurt, g.cracks])
 	Input.action_release("press")
 	_release()
-	# ---------------- the day begins with its card ----------------
+
+
+## the day begins with its card
+func _part_opening() -> void:
 	_release()
 	g.start_day()
 	_check("beginning the day: its card first", g.ui.is_card_shown() and not g.ui.is_title_shown() and g.court.active)
@@ -1080,9 +1198,6 @@ func _run() -> void:
 	_check("skipping the lessons: the day's second patient comes straight in, Bo counted as seen", not g.tutorial.active and g.profile.display_name.begins_with("Gao") and g.court.results.size() == 1,
 		"%s, results %s" % [g.profile.display_name, g.court.results])
 	g.court.active = false
-
-	await _tutorial_run()
-	_report()
 
 
 # ---------------- the tutorial, played through ----------------
@@ -1232,6 +1347,7 @@ func _tutorial_run() -> void:
 	var flick_card := false
 	var cards_seen := []
 	var ignored_once := false
+	var lesson_slow := false
 	var ignored_held := false
 	var ignored_said := ""
 	var t_work := 0.0
@@ -1255,6 +1371,9 @@ func _tutorial_run() -> void:
 				if not ignored_once:                 # the first time, let it pass: don't answer it at all
 					ignored_once = true
 					_go_on()
+					await get_tree().process_frame
+					await get_tree().process_frame
+					lesson_slow = g.reflex != null and g.reflex.learn and Engine.time_scale < 0.5
 					Input.action_release("press")
 					var lesson_was: Array = _tut_at()
 					await _until(func(): return g.reflex == null or g.reflex.done, 12.0)
@@ -1268,6 +1387,7 @@ func _tutorial_run() -> void:
 		if g.ui.is_card_shown():                 # (the part over; not just between one stop and the next: the reflexes pause comes right after the first shift)
 			break
 	_check("lesson: pressing at the stop pauses on the force disc, pointing at it", meter_card, str(cards_seen))
+	_check("lessons: the reflexes are slow", lesson_slow)
 	_check("lessons: a reflex let pass doesn't move the lesson on or open the joint, hurts no one, the bar says try again, and it comes again", ignored_once and ignored_held and g.tutorial._passed.has("breath"), ignored_said)
 	_check("lessons: no pause opens over a shift's impact frame or camera shot", not cards_seen.any(func(c): return c[5]), str(cards_seen))
 	var titles: Array = cards_seen.map(func(c): return c[4])
@@ -1405,6 +1525,31 @@ func _tutorial_run() -> void:
 				missing.append(l.id)
 	_check("the tutorial's words: every step has its words in data/tutorial_text.json, and every part a name", missing.is_empty() and (Tutorial.text().parts as Array).size() == g.tutorial._parts().size(), str(missing))
 	_check("the case notes: the method and the harder cases, as the master taught them", ScrollPages.PAGES.size() == 6 and ScrollPages.METHOD.size() + ScrollPages.HARDER.size() == 12)
+	var was_day: Array = [g.court.results, g.court.merit]
+	g.court.results = [["Bo, stable boy", true, 410], ["Qiu, the Emperor", true, 365]]
+	g.court.merit = 775
+	g.show_day_end("won")
+	await get_tree().process_frame
+	var won_said := g.ui._end.text()
+	_check("the day won: an imperial scroll with your rank, who you treated, and the merit", g.ui.is_card_shown() and g.ui._end._paper != null and won_said.contains("THE EMPEROR WALKS OUT LOOSE") and won_said.contains(CourtDay.rank(775)) and won_said.contains("Stable Boy") and won_said.contains("775")
+		and g.ui._end.button_labels() == ["Play the day again", "Endless", "Main menu"], won_said)
+	for lost: Array in [["executed", "EXECUTED AT DAWN"], ["dismissed", "DISMISSED FROM COURT"]]:
+		g.show_day_end(lost[0])
+		await get_tree().process_frame
+		_check("the day lost (%s): the black band, with the day's patients" % lost[0], g.ui._end._paper == null and g.ui._end._band.visible and g.ui._end.text().contains(lost[1]) and g.ui._end.text().contains("Bo"), g.ui._end.text())
+	var e_key := InputEventKey.new()
+	e_key.physical_keycode = KEY_E
+	e_key.keycode = KEY_E
+	e_key.pressed = true
+	Input.parse_input_event(e_key)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check("the end screens: E presses the first button (the day again: its card)", not g.ui._end.visible and g.ui._card.visible and g.court.active)
+	var e_up := e_key.duplicate() as InputEventKey
+	e_up.pressed = false
+	Input.parse_input_event(e_up)
+	g.court.results = was_day[0]
+	g.court.merit = was_day[1]
 	g.ui._menu.open()
 	var menu_has_it: bool = g.ui._menu._to_title.visible
 	g.ui._menu._to_title.pressed.emit()

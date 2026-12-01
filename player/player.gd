@@ -18,6 +18,7 @@ const CROUCH_RATE := 8.0                 # how fast you sink and rise (higher: q
 const FOLLOW_FREE := 0.08                # while you hold a limb your grip can wander this far off centre (radians)...
 const LEAN_HEIGHT := 0.6                 # leaning over a spot (lean_over), your eyes come this far above it (m)...
 const LEAN_BACK := 0.14                  # ...and stay this far back from it, toward where you stand
+const LEAN_LOWEST := 0.5                 # ...but no lower than at this much of it: lower, and your forearms went into their side
 const LEAN_DIP := 0.13                   # ...dropping this much further with all your weight on it (lean_sink 1)
 const LEAN_RATE := 3.5                   # how fast you lean in and straighten up (per second)
 const LEAN_BODY := 1.0                   # how much of the way your body comes with your eyes
@@ -114,7 +115,7 @@ func _lean_in(dt: float) -> void:
 		return
 	var back := global_position - _lean_at
 	back.y = 0.0
-	var over := _lean_at + Vector3.UP * (LEAN_HEIGHT - LEAN_DIP * lean_sink) + back.normalized() * lean_back
+	var over := _lean_at + Vector3.UP * (LEAN_HEIGHT - LEAN_DIP * minf(lean_sink, LEAN_LOWEST)) + back.normalized() * lean_back
 	var s := smoothstep(0.0, 1.0, _lean)
 	var moved := (global_basis.inverse() * (over - global_position) - head.position) * s
 	head.position += moved

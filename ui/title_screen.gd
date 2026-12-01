@@ -113,12 +113,12 @@ func _button(text: String, pressed: Callable) -> Button:
 	return btn
 
 
-## buttons: [[label, Callable], ...]; the first has the focus. Credits is added before the last
+## buttons: [[label, Callable], ...]; the first has the focus. Credits is added after the ways to play
 func open(buttons: Array) -> void:
 	for c in _buttons.get_children():
 		c.queue_free()
 	var all := buttons.duplicate()
-	all.insert(maxi(0, all.size() - 1), ["Credits", show_credits])
+	all.insert(mini(2, all.size()), ["Credits", show_credits])
 	var first: Button = null
 	for b in all:
 		var btn := _button(str(b[0]), b[1])

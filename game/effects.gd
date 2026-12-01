@@ -2,7 +2,8 @@ class_name Effects
 ## One-shot visual effects.
 
 
-## a burst of glowing sparks at a point: they fly out, slow, fall a little, shrink and fade
+## a burst of glowing sparks at a point: they fly out, slow, fall a little, shrink and fade. Small and
+## not too bright: they add up, and many at one spot would white it out
 ## (and clean themselves up)
 static func burst(parent: Node, at: Vector3, count: int, color: Color, speed: float) -> void:
 	var ps := CPUParticles3D.new()
@@ -23,25 +24,35 @@ static func burst(parent: Node, at: Vector3, count: int, color: Color, speed: fl
 	ps.scale_amount_max = 1.4
 	ps.scale_amount_curve = _shrink()
 	ps.color_ramp = _fade(color)
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.035, 0.035)
-	var mat := Glow.material(Glow.dot_texture(), Color.WHITE, true)
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	mat.vertex_color_use_as_albedo = true
-	quad.material = mat
-	ps.mesh = quad
+	ps.mesh = _spark_mesh()
 	parent.add_child(ps)
 	ps.global_position = at
 	ps.emitting = true
 	ps.finished.connect(ps.queue_free)
 
 
-## white-hot at birth, then the colour, then gone
+static var _spark: QuadMesh              # every spark's (kept: a material made again is a shader made again, and in a browser that stops the game)
+
+
+static func _spark_mesh() -> QuadMesh:
+	if _spark != null:
+		return _spark
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.02, 0.02)
+	var mat := Glow.material(Glow.dot_texture(), Color.WHITE, true)
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.vertex_color_use_as_albedo = true
+	quad.material = mat
+	_spark = quad
+	return quad
+
+
+## pale at birth, then the colour, then gone
 static func _fade(color: Color) -> Gradient:
 	var g := Gradient.new()
-	g.set_color(0, Color(1, 1, 0.9, 1))
+	g.set_color(0, Color(color.lightened(0.35), 0.5))
 	g.set_color(1, Color(color.r, color.g, color.b, 0))
-	g.add_point(0.2, color)
+	g.add_point(0.2, Color(color, 0.6))
 	return g
 
 

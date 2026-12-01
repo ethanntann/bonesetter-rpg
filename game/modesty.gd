@@ -1,15 +1,17 @@
 class_name Modesty
 extends RefCounted
 ## Feature: hands where they shouldn't be. Taking hold of, pinning or leaning on a private area (a
-## woman's breasts, or anyone's buttocks) is called out. The first time in a visit they flinch and warn
-## you ("Hey! Watch your hands."); every time after, they call you what you are ("You pervert!"), it
-## costs merit, and they knock your hands away. The areas are tight (not the breastbone, not the upper
+## woman's breasts, or anyone's buttocks) is called out. The first time in a visit they warn you ("Hey!
+## Watch your hands."); every time after, they call you what you are ("You pervert!"), it costs merit, and
+## they knock your hands away. It tenses them too, but only so far (TENSEST), so never to a flinch or
+## a hurt by itself, and these fines never count toward their dying (Treatment._check_death). The areas are tight (not the breastbone, not the upper
 ## chest you pin for a shoulder, not the hips), and a spot the work on a stuck joint uses (its pin spot,
 ## the spot you lean on for the spine) never counts, however near those areas it lies.
 
 const COST := 25                         # merit, from the second time on
-const WARN_TENSES := 0.35                # the first time they tense this much...
-const CALLED_TENSES := 0.5               # ...and every time after, this much
+const WARN_TENSES := 0.2                 # the first time they tense this much...
+const CALLED_TENSES := 0.35              # ...and every time after, this much...
+const TENSEST := 0.75                    # ...but never past this: fully tense, they'd flinch, and be hurt
 const AGAIN_AFTER := 1.0                 # one grab and pin together are one offence: the next counts after this long (seconds)
 const LEGIT_NEAR := 0.09                 # within this of a spot the work uses (metres, x body size), a touch is fine
 ## the zones, by where on a body part a touch lands (along it: 0 its start .. 1 its end; the trunk runs
@@ -43,11 +45,10 @@ func touched(part: String, p: Vector3) -> void:
 	_last = _t.game_time
 	offences += 1
 	Sfx.play("gasp")
+	_t.tension = maxf(_t.tension, minf(TENSEST, _t.tension + (WARN_TENSES if offences == 1 else CALLED_TENSES)))
 	if offences == 1:
-		_t.tension = minf(1.0, _t.tension + WARN_TENSES)
 		_t.exclaim(GameData.line("grope_warn"), true, 2.4)
 		return
-	_t.tension = minf(1.0, _t.tension + CALLED_TENSES)
 	_t.score -= COST
 	_t.exclaim(GameData.line("grope"), true, 2.8)
 	_t.ui.pop("-%d" % COST, "bad", p, -50.0, true)
@@ -55,6 +56,11 @@ func touched(part: String, p: Vector3) -> void:
 	_t.hands.let_go()                                # (they knock your hands away)
 	_t.hands.unpin()
 	_t.jerk = maxf(_t.jerk, 0.8)
+
+
+## the merit they've cost you this visit
+func fines() -> int:
+	return COST * maxi(0, offences - 1)
 
 
 ## the private area a point on a body part is in: "chest", "seat", or "" (none; or a spot the work uses)

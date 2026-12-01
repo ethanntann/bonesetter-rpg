@@ -17,7 +17,7 @@ var window_end := 0.0
 var cued := false
 var done := false
 var done_t := 0.0
-var learn := false                       # first time you see this kind: slower (how it's done is on the case notes' last page)
+var learn := false                       # in the lessons: time runs slow while it's on (Cinematics.update_time)
 var tense := 0.0                         # how tense they were as it began (0..1): a tense body fights harder (each kind its own way). 0 in the lessons
 var result := ""
 var result_ok := false
@@ -27,7 +27,7 @@ var host                                 # the Treatment
 var profile: PatientProfile
 
 
-## learning: the first time you meet this kind (the tutorial: slower)
+## learning: in the lessons (slow)
 static func create(reflex_kind: String, joint_key: String, p: PatientProfile, treatment, learning := false) -> Reflex:
 	var r: Reflex
 	match reflex_kind:

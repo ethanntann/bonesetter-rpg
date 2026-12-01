@@ -8,6 +8,9 @@
 [ext_resource type="Script" uid="uid://bgpkx15r8ashg" path="res://game/treatment.gd" id="6_game"]
 [ext_resource type="Script" uid="uid://ckg3vmx70pc8f" path="res://player/fp_body.gd" id="7_body"]
 [ext_resource type="PackedScene" uid="uid://gptnrstq1i5s" path="res://assets/characters/skeleton_animated.glb" id="8_skel"]
+[ext_resource type="Script" path="res://game/moon_window.gd" id="9_window"]
+[ext_resource type="Script" path="res://game/head_pillow.gd" id="10_pillow"]
+[ext_resource type="Script" path="res://game/web_light.gd" id="11_weblight"]
 
 [sub_resource type="Environment" id="Environment_xrivr"]
 background_mode = 1
@@ -67,6 +70,7 @@ xray_model = ExtResource("8_skel")
 
 [node name="Env" type="WorldEnvironment" parent="." unique_id=1448985758]
 environment = SubResource("Environment_xrivr")
+script = ExtResource("11_weblight")
 
 [node name="KeyLight" type="DirectionalLight3D" parent="." unique_id=2115144012]
 transform = Transform3D(0.9396926, -0.28016648, 0.1961747, 0, 0.57357645, 0.81915206, -0.34202012, -0.76975113, 0.53898555, 0, 0, 0)
@@ -136,6 +140,15 @@ shape = SubResource("BoxShape3D_xrivr")
 [node name="PadShape" type="CollisionShape3D" parent="Table/Body" unique_id=682230196]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.815, 0)
 shape = SubResource("BoxShape3D_pad")
+
+[node name="Pillow" type="Node3D" parent="Table" node_paths=PackedStringArray("patient")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.75, 0.8495, 0)
+script = ExtResource("10_pillow")
+patient = NodePath("../../Patient")
+
+[node name="MoonWindow" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.8)
+script = ExtResource("9_window")
 
 [node name="Player" type="CharacterBody3D" parent="." unique_id=408439086]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 0, 1.1)

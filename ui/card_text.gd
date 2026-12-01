@@ -1,5 +1,5 @@
 class_name CardText
-## The words on the summary and death cards and the patient's to-do list, as BBCode for RichTextLabels.
+## The words on the summary cards and the patient's to-do list (a death, and the day's end: EndText), as BBCode for RichTextLabels.
 
 static func _heading(glyph: String, glyph_color: String, title: String) -> String:
 	return "[font=%s][font_size=46][color=%s]%s[/color][/font_size][/font]\n[b][font_size=30]%s[/font_size][/b]\n" % [UiKit.BRUSH.resource_path, glyph_color, glyph, title]   # the glyph in the brush font
@@ -35,39 +35,12 @@ static func day_line(day: CourtDay, outcome: String) -> String:
 	return t
 
 
-## the card at the end of the day: outcome "won", "executed" or "dismissed"
-static func day_end(outcome: String, day: CourtDay) -> String:
-	var t := ""
-	match outcome:
-		"won":
-			t = _heading("皇", "#e8b04a", "The Emperor walks out loose")
-			t += "[color=#e8b04a][font_size=22]%s[/font_size][/color]\n\nYou are kept on at court.\n\n" % CourtDay.rank(day.merit)
-		"executed":
-			t = _heading("斩", "#ff5a36", "The Emperor has died on your table")
-			t += "[color=#ff5a36][font_size=22]Executed at dawn[/font_size][/color]\n\n"
-		_:
-			t = _heading("逐", "#ff5a36", "Dismissed from court")
-			t += "[color=#ff5a36][font_size=22]Two of the court died under your hands[/font_size][/color]\n\n"
-	for r: Array in day.results:
-		t += "%s · %s · %d\n" % [r[0], "walked out" if r[1] else "[color=#ff5a36]died[/color]", r[2]]
-	t += "\n[color=#e8b04a]Merit for the day: %d[/color]" % day.merit
-	return t
-
-
 static func rank(bad: int) -> String:
 	if bad == 0:
 		return "Imperial physician"
 	if bad <= 2:
 		return "Court bonesetter"
 	return "Apprentice" if bad <= 5 else "Back to the herb garden"
-
-
-static func death(p: PatientProfile, stats: Dictionary) -> String:
-	var t := _heading("殁", "#a89888", p.display_name + " has died")
-	t += "[color=#ff5a36][font_size=22]Disgraced[/font_size][/color]\n\n"
-	t += "Times you hurt them: %d\nTimes they flinched away: %d\nMerit: %d\n\n" % [stats.pains, stats.flinches, stats.score]
-	t += "[color=#c9b08f]Move slowly, pin close to the joint, and stop when they say it hurts. A bonesetter's hands should calm the body, not fight it.[/color]"
-	return t
 
 
 ## what the patient said was wrong, in their words

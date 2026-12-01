@@ -3,6 +3,7 @@ extends TextureRect
 ## A glow around the screen's edge: the colour of a coming reflex, gold on a perfect, red when hurt
 ## or tense (the colour's alpha is its strength).
 
+const REFLEX := 0.45                     # a reflex's colour, or a perfect's gold, shows this strongly at most
 const TENSE_FROM := 0.2                  # tension shows at the edges from here up...
 const TENSE_FULL := 0.75                 # ...this strong when fully tense
 const TENSE_PULSE := 0.3                 # how much of it beats (the rest is steady)

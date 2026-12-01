@@ -365,9 +365,12 @@ func _reckoning_page() -> void:
 	var score := int(_tally.get("score", 0))
 	var pains := int(_tally.get("pains", 0))
 	var flinches := int(_tally.get("flinches", 0))
-	var earned := score + pains * GameData.HURT_COST + flinches * GameData.FLINCH_COST     # (what shifts, clean shifts and reflexes brought)
+	var earned := score + pains * GameData.HURT_COST + flinches * GameData.FLINCH_COST + int(_tally.get("fines", 0))     # (what shifts, clean shifts and reflexes brought)
 	var rows := [["Shifts and reflexes", int(_tally.get("cracks", 0)), "diamond", earned, INK],
 		["Hurts", pains, "dot", -pains * GameData.HURT_COST, RED], ["Flinches", flinches, "dot", -flinches * GameData.FLINCH_COST, RED]]
+	var fines := int(_tally.get("fines", 0))
+	if fines > 0:                                # (only when there are any)
+		rows.append(["Wandering hands", int(fines / float(Modesty.COST)), "dot", -fines, RED])
 	var y := 180.0
 	for row: Array in rows:
 		var color: Color = row[4] if int(row[1]) > 0 else FAINT

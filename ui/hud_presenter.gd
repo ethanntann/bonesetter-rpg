@@ -64,11 +64,11 @@ func _vignette(t: Treatment) -> Color:
 	var strength := 0.0
 	var c := Color(1, 0.16, 0.08)
 	if t.reflex and t.reflex.vignette(t.game_time) > 0.0:
-		strength = t.reflex.vignette(t.game_time)
+		strength = t.reflex.vignette(t.game_time) * Vignette.REFLEX
 		c = t.reflex.color()
 	if t.perfect_fx > 0.0 and (t.reflex == null or t.reflex.perfect):
 		c = Color(1, 0.82, 0.4)
-		strength = maxf(strength, t.perfect_fx * 0.9)
+		strength = maxf(strength, t.perfect_fx * Vignette.REFLEX)
 	var pain: float = (t.pain_flash() - 0.6) * 1.5 if t.pain_flash() > 0.6 else 0.0
 	var tense := Vignette.tension_glow(t.tension, t.game_time)
 	var stretched := OVERSTRETCH_GLOW * t.stretch.level     # (a joint's overstretch meter, while you're past its limit: the edge reddens before it hurts)
