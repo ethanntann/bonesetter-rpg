@@ -41,6 +41,7 @@ const FRICTION := 0.6
 ## a limb's thickness at its far end, as a fraction of its base
 const TAPER := 0.5
 const SHOVE_MOST := 1.0                  # the most shoving at a stuck joint's stop that's remembered (radians of aim)...
+const HOLD_UP := 1.0                     # a joint held at its stop that has sagged off it is brought back this fast (radians per second)
 const SHOVE_FADE := 0.5                  # ...and how fast it fades (radians per second)
 ## the limbs' joints: what they straighten out after being turned over (arms to their sides, legs out straight)
 const LIMBS := ["arm1", "arm-1", "elbow1", "elbow-1", "wrist1", "wrist-1", "leg1", "leg-1", "knee1", "knee-1", "ankle1", "ankle-1"]
@@ -813,7 +814,7 @@ func _hold_at_wall(j: Joint, w: StuckWall) -> void:
 		w.shove = 0.0
 	if j.grab and aim > at + 0.004:
 		w.contact = true
-	elif not j.grab or (aim < at - 0.08 and not w.out):   # (out of its socket: held, it stays out at its stop, so the mouse only slides it across, finding the line)
+	elif not j.grab or (aim < minf(at, w.along(j.a)) - 0.08 and not w.out):   # (out of its socket: held, it stays out at its stop, so the mouse only slides it across, finding the line)
 		w.contact = false
 	if w.contact and aim < at + 0.02:
 		_move_along(j.tg, w.dir, at + 0.02 - aim)
@@ -821,6 +822,10 @@ func _hold_at_wall(j: Joint, w: StuckWall) -> void:
 	if w.out and w.contact and j.grab and now < at:  # (out of its socket, held: it stays out at its stop, whichever way you slide it across)
 		_move_along(j.a, w.dir, at - now)
 		now = at
+	elif w.contact and j.grab and not j.touching and now < at:
+		var up := minf(at - now, HOLD_UP * get_physics_process_delta_time())   # (your hand holds it up at its stop: its own weight doesn't sag it off, unless it lies on something)
+		_move_along(j.a, w.dir, up)
+		now += up
 	w.close = clampf(now / maxf(at, 0.01), 0.0, 1.0)
 	if now > at - w.near():
 		j.at_wall = true

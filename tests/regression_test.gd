@@ -258,6 +258,7 @@ func _parts() -> Dictionary:
 		"reflexes": _part_reflexes,
 		"modesty": _part_modesty,
 		"small": _part_small,
+		"steady": _part_steady,
 		"bodies": _part_bodies,
 		"hurting": _part_hurting,
 		"midback": _part_midback,
@@ -822,6 +823,44 @@ func _part_small() -> void:
 		_check("%s: pressed, answered and shifted free" % small[0], freed_small and g.cracks == 1, "cracks %d, pin %.2f, phase %d, pains %d, holding %s, give %.2f, at_wall %s, stretch %.2f, press %.2f, size %.2f, pose %d" % [g.cracks, g.hands.pin_hold(small[0]), g.phase, g.pains, g.hands.held, ws.give if ws else -1.0, g.patient.get_joint(small[0]).at_wall, g.stretch.level_of(small[0]), g.press, g.profile.size, g.patient.pose_index()])
 		_release()
 		await _until(func(): return not g.cine.is_playing(), 5.0)
+
+
+## an elbow held at its stop by an unsteady hand: the force meter stays up; off the stop, Space presses nothing
+func _part_steady() -> void:
+	await _visit("elbow-1", ["breath"], 9, Vector2i(1, 1))
+	var j := g.patient.get_joint("elbow-1")
+	var w := j.open_wall()
+	_grab("forearm-1")
+	_pin()
+	Input.action_press("press")
+	await _wait(0.6)
+	_check("force: off its stop, holding Space presses nothing (and no meter shows)", g.press < 0.02 and not g.ui._force.visible, "press %.2f, meter %s" % [g.press, g.ui._force.visible])
+	Input.action_release("press")
+	var grip := g.hands._grip
+	var want := Vector2.ZERO
+	var t := 0.0
+	while not j.at_wall and t < 4.0:
+		want = Vector2.ZERO
+		for c in grip._screen_columns():
+			if c[0] == j:
+				want += (c[2] as Vector2) * w.dir[c[1]]
+		grip.drag(want.normalized() * 5.0, 1.0, 0.1)
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	var up := 0
+	for i in 240:
+		g.tension = 0.0
+		w.give = minf(w.give, 0.4)
+		grip.drag(Vector2(randf_range(-2, 2), randf_range(-2, 2)) + want.normalized() * 0.3, 1.0, 0.1)
+		if g.press < 0.15:
+			Input.action_press("press")
+		else:
+			Input.action_release("press")
+		await get_tree().process_frame
+		up += 1 if g.ui._force.visible or g.reflex != null else 0
+	Input.action_release("press")
+	_check("force: a hand that wobbles at an elbow's stop doesn't come off it (the meter stays up)", up >= 225, "%d of 240 frames" % up)
+	_release()
 
 
 ## both bodies: a woman and a man, each built, dressed and treated

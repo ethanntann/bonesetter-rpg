@@ -10,6 +10,8 @@ const FAIL_TIGHTER := 0.07           # each fumbled reflex brings the stop this 
 const MOST_TIGHTER := 0.21           # ...up to this much in all, per crack
 const NEAR := 0.01                   # the joint is on its stop within this of it (radians)...
 const NEAR_OUT := 0.06               # ...or this, for a dislocation: you slide it about on the stop, so it wavers
+const NEAR_HELD := 0.1                # ...and once your hand has it there, until it's this far off it: a limb hangs and sways a little on your hand, and that isn't coming off its stop
+const NEAR_SAG := 0.045               # ...and as your hand brings it there: it trails your hand by its weight (an elbow the most)
 const MIN_AT := 0.15                 # the stop never comes closer than this: the joint must still move
 
 var dir: Array[float] = []
@@ -81,7 +83,7 @@ func angles_at(far: float, side: float) -> Array[float]:
 
 ## how near its stop the joint counts as on it (radians)
 func near() -> float:
-	return NEAR_OUT if out else NEAR
+	return NEAR_OUT if out else (NEAR if not contact else (NEAR_HELD if against else NEAR_SAG))
 
 
 ## where it stops right now: a tense body stops sooner

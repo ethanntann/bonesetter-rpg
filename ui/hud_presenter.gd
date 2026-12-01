@@ -18,7 +18,7 @@ func present(t: Treatment, ui: GameUI) -> void:
 	var on_reflex := t.reflex != null and play
 	var bar_up := on_reflex and not (t.reflex.done and t.reflex.result_ok)   # a won reflex clears away at once: CRACK is next
 	ui.show_reflex_bar(t.reflex.bar(t.press) if bar_up else {}, t.pivot(t.reflex.key) if bar_up else Vector3.ZERO)
-	var pressing: bool = play and t.can("press") and w != null and not on_reflex and work[0].at_wall and not w.ready and (not t.thrust.active() or (t.thrust.set_up() and not t.thrust.work().is_empty()))   # (one hand resting on the back presses nothing: no meter)   # only against the stop (and not once it's ready: then you flick; nor in the lessons before pressing is taught)
+	var pressing: bool = t.can_press() and w != null and not on_reflex and work[0].at_wall and not w.ready and (not t.thrust.active() or not t.thrust.work().is_empty())   # only against the stop (and not once it's ready: then you flick; nor in the lessons before pressing is taught)
 	ui.show_force(_force(t, w) if pressing else {}, t.patient.pressure_point(work[0]) if pressing else Vector3.ZERO)   # (over the joint's sore spot: where the force goes, not where your hand is)
 	var kanji_over: String = t.reflex.key if t.reflex else (t.perfect_key if t.perfect_fx > 0.0 else t.hands.main_joint())   # (you may have let go by then)
 	ui.show_kanji(_kanji_view(t) if play else ["", Color.WHITE, 0.0, 1.0], t.pivot(kanji_over))

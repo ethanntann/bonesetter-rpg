@@ -76,6 +76,7 @@ func setup(cam: Camera3D, head_point: Callable, crosshair: Control) -> void:
 
 func _ready() -> void:
 	layer = 5
+	UiKit.lend_symbols()
 	_hud = UiKit.full_rect(Control.new())
 	add_child(_hud)
 	_vignette = _add(_hud, Vignette.new())

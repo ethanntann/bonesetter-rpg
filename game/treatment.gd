@@ -849,10 +849,22 @@ func _process(_delta: float) -> void:
 		ui.set_case(CardText.case_joints(profile, problems(), records, patient), _stats())
 
 
+## there's something to press: the joint you hold is on its stop and not yet ready to flick, or both your
+## hands are on a spot to lean on it (one hand resting on the back presses nothing). The force meter shows
+## just when this is so (bar a spot with nothing to give: leaning there only creaks)
+func can_press() -> bool:
+	if phase != Phase.PLAY or not can("press"):
+		return false
+	if thrust.active():
+		return thrust.set_up()
+	var work := held_work()
+	return not work.is_empty() and work[0].at_wall and not work[1].ready
+
+
 ## holding Space builds pressure; letting go drains it. While a reflex is under way Space is its own
 ## (taps), so holding doesn't press.
 func _update_press(dt: float) -> void:
-	if phase == Phase.PLAY and Input.is_action_pressed("press") and _reflexes.active_key() == "" and can("press") and not TutorialCard.swallowing():
+	if Input.is_action_pressed("press") and _reflexes.active_key() == "" and can_press() and not TutorialCard.swallowing():
 		press = minf(1.0, press + PRESS_RISE * dt)
 	else:
 		press = maxf(0.0, press - press * PRESSURE_FADE * dt)

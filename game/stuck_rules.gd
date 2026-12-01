@@ -63,7 +63,7 @@ func update(records: Dictionary, p: PatientProfile, press: float, tension: float
 			if hit and not w.against:
 				w.against = true
 				hit_wall.emit(key)
-			elif not j.grab or (not j.leaned_on and w.along(j.a) < w.at_now(tension) - 0.06):
+			elif not j.grab or (not j.leaned_on and w.along(j.a) < w.at_now(tension) - StuckWall.NEAR_HELD):
 				w.against = false                      # clearly pulled away: the next touch is a new hit
 			if hit:
 				_press(records[key], j, w, p, press, tension, reflex_key == key, open_key == key, now, dt)

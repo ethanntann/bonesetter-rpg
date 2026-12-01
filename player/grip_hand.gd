@@ -16,6 +16,7 @@ const GRAB := {
 	"head": [["neck"], [1.0]],
 	"torso": [["twist"], [1.0]],                        # on their side; on back or front it bends instead
 }
+const STEADY := 0.15                     # with the joint you hold up against its stop, the ones above it take only this share of their part: pushing on at it doesn't swing the whole limb off somewhere
 const TURN_PER_PX := 0.0045              # head / back: radians per pixel of mouse
 const ON_SIDE := 1                       # Patient.pose_index() when they lie on a side
 const FACE_DOWN := 0                     # ...and face down
@@ -233,13 +234,15 @@ func _screen_columns() -> Array:
 	var s0 := _cam.unproject_position(p)
 	var e := 0.03
 	var cols: Array = []
+	var main := _patient.get_joint(main_joint())
+	var on_stop := main != null and main.open_wall() != null and main.open_wall().contact
 	for n in held.size():
 		var j := _patient.get_joint(held[n])
 		if j == null or j.axis_w.is_empty():
 			continue
 		for i in j.axis_w.size():
 			var p2: Vector3 = j.pivot_w + Basis(j.axis_w[i], e) * (p - j.pivot_w)
-			cols.append([j, i, (_cam.unproject_position(p2) - s0) / e, weights[n]])
+			cols.append([j, i, (_cam.unproject_position(p2) - s0) / e, weights[n] * (STEADY if n > 0 and on_stop else 1.0)])
 	return cols
 
 

@@ -11,21 +11,37 @@ const STYLE_COLORS := {"gold": Color("#e8b04a"), "jade": Color("#5fe0c0"), "warn
 const SERIF := preload("res://assets/fonts/NotoSerif.ttf")       # bundled, so it looks the same everywhere
 const BRUSH := preload("res://assets/fonts/MaShanZheng-Regular.ttf")
 const DISPLAY := preload("res://assets/fonts/Cinzel.ttf")   # the floating words (grades, cracks): carved Roman capitals
+const SYMBOLS := preload("res://assets/fonts/Symbols.ttf")   # the dots and diamonds none of the others have (tools/make_symbols_font.py)
 
 ## dark edges on the HUD: text outlines and drop shadows, the dark rims and underlays on the range
 ## arc, the force meter and the crosshair, and the panels' gold borders. Off: flat shapes and plain
 ## text, the low-poly look. (Read as each piece is built or drawn: set it before the game loads.)
 static var edges := false
 
-static var _cjk: SystemFont
+static var _cjk: Font
 
 
-## a system font with Chinese glyphs, for UI text that may mix them in
+## a font with Chinese glyphs, for UI text that may mix them in: the system's, or in a browser (which has
+## none to lend) the game's own
 static func cjk() -> Font:
 	if _cjk == null:
-		_cjk = SystemFont.new()
-		_cjk.font_names = PackedStringArray(["Microsoft YaHei", "SimHei", "SimSun", "Noto Sans CJK SC", "PingFang SC"])
+		if OS.has_feature("web"):
+			var own := FontVariation.new()
+			own.base_font = ThemeDB.fallback_font
+			own.fallbacks = [SYMBOLS, BRUSH]
+			_cjk = own
+		else:
+			var system := SystemFont.new()
+			system.font_names = PackedStringArray(["Microsoft YaHei", "SimHei", "SimSun", "Noto Sans CJK SC", "PingFang SC"])
+			_cjk = system
 	return _cjk
+
+
+## the dots, wherever they're written: every font that lacks them takes them from SYMBOLS
+static func lend_symbols() -> void:
+	for f: Font in [SERIF, DISPLAY, BRUSH, ThemeDB.fallback_font]:
+		if not SYMBOLS in f.fallbacks:
+			f.fallbacks = [SYMBOLS] + f.fallbacks
 
 
 ## a label (with a soft drop shadow, if edges) (font: null for the default)
