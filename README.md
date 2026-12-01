@@ -2,7 +2,7 @@
 
 ![Bonesetter RPG](assets/title/title_art.png)
 
-**Play or download it on itch.io** (link coming soon)
+**[Play or download it on itch.io](https://babyricoo.itch.io/bonesetter-rpg)**
 
 For generations, the Tan family has set the bones of the empire with nothing but their hands. Their secret is that they listen. Every joint, every limb, and every breath holds a melody and only those who know the craft can hear it. To them, the body is but a mere instrument, to be tuned to its greatest potential. But Master Tan has grown old. His hands have begun to shake, and his hearing has begun to waver. With no children to carry on the craft, the old master took you in and taught you the dying family's tradition. Now the Emperor has asked for the hands of the Tan family. Today, those hands are yours.
 
@@ -14,8 +14,8 @@ However, the body will fight back. Patients hold their breath, pull against you,
 
 ## Play
 
-- **In the browser:** open the itch.io page. A mouse and keyboard are needed.
-- **On Windows:** download the zip from the itch.io page, unzip it and run `BonesetterRPG.exe`.
+- **In the browser:** open the [itch.io page](https://babyricoo.itch.io/bonesetter-rpg). A mouse and keyboard are needed.
+- **On Windows:** download the zip from the [itch.io page](https://babyricoo.itch.io/bonesetter-rpg), unzip it and run `BonesetterRPG.exe`.
   If Windows says it protected your PC, choose *More info*, then *Run anyway*.
 
 ## Run from source
