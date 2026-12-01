@@ -1,0 +1,172 @@
+{
+	"greet": [
+		"Please, be gentle."
+	],
+	"complaint_stuck": [
+		"My %s is stuck. It stops when I try %s."
+	],
+	"complaint_region": [
+		"My %s. It catches."
+	],
+	"complaint_out": [
+		"My %s has come out of its socket."
+	],
+	"found": [
+		"Ah! That is where it stops.",
+		"Mm, right there, it catches.",
+		"That is the one."
+	],
+	"spot_near": [
+		"mm.",
+		"hn.",
+		"mm..."
+	],
+	"spot_on": [
+		"*grunts*",
+		"mmh!",
+		"nngh."
+	],
+	"tug_at": [
+		"Oh! I felt that in my %s.",
+		"Ooh. That went right into my %s.",
+		"Mm! My %s just caught.",
+		"Ah, that pulls on my %s."
+	],
+	"rough_warn": [
+		"Easy...",
+		"Careful...",
+		"Slowly..."
+	],
+	"over_warn": [
+		"Ah... that is as far as it goes.",
+		"Careful, it stops there.",
+		"Hnn... no further."
+	],
+	"rushed": [
+		"Slow down...",
+		"You're making me nervous.",
+		"Easy!"
+	],
+	"sliding": [
+		"Whoa, I am sliding!",
+		"You are rolling me over!",
+		"My whole body is moving!"
+	],
+	"slipping": [
+		"Your hand is slipping!"
+	],
+	"pin_here": [
+		"Hold %s down, would you?",
+		"Steady %s first, or I'll just slide.",
+		"Could you keep %s still?"
+	],
+	"one_more": [
+		"Not that one again... please.",
+		"If you hurt it once more..."
+	],
+	"near_death": [
+		"Please... I cannot take any more."
+	],
+	"rough_hurt": [
+		"Too rough!",
+		"Ow! Gently!",
+		"Not so hard!"
+	],
+	"over_hurt": [
+		"Ow! That does not bend that way!",
+		"Aaah! Too far!",
+		"Stop! Stop!"
+	],
+	"reflex_fail": [
+		"Ow! Not like that!",
+		"Hnngh! That hurt!"
+	],
+	"flinch": [
+		"Let me breathe!"
+	],
+	"yank": [
+		"Ow! Not so hard!"
+	],
+	"thrust_bad": [
+		"HGHK! Not there!",
+		"AAH! What are you doing?!",
+		"Gh! Stop! Not there!"
+	],
+	"thrust_wrong": [
+		"OW! What was that for?!",
+		"Agh! That is not what's wrong!",
+		"Hh! Don't do that!"
+	],
+	"thrust_braced": [
+		"Oof! I wasn't ready!",
+		"Hh! I was breathing in!"
+	],
+	"breath": [
+		"Hhh—",
+		"*holds breath*"
+	],
+	"pull": [
+		"Nngh..."
+	],
+	"spasm": [
+		"Hnn—"
+	],
+	"part_crack": [
+		"Mm... a little better. Not yet.",
+		"Again... it is still tight."
+	],
+	"crack": [
+		"Ohhh. Oh, that is so much better.",
+		"Ahhhhh... It moves!",
+		"Mmm... there it is.",
+		"Oh, heavens."
+	],
+	"reduced": [
+		"Ooohh.. It's back in.",
+		"Ahh! Oh, thank heavens.",
+		"Oh. Oh, I can feel my arm again."
+	],
+	"tightness_moved": [
+		"Ah... but now my %s feels tight."
+	],
+	"done": [
+		"I feel like a new person!"
+	],
+	"greet_emperor": [
+		"You must be the new one. Do not keep me waiting.",
+		"So. You are the bonesetter they speak of."
+	],
+	"pose": [
+		"Face down again.",
+		"Onto my side? Alright...",
+		"On my back now?"
+	],
+	"roll_words": [
+		"Not like this. You can't get at it from here.",
+		"It won't give while I lie like this.",
+		"Mm. Not from this side."
+	],
+	"roll_cue": [
+		"Here. Like this.",
+		"This way."
+	],
+	"roll_offer": [
+		"Shall I turn over for you?"
+	],
+	"roll_fine": [
+		"I'm fine as I am for that."
+	],
+	"roll_no_hold": [
+		"Turn over? Show me where first."
+	],
+	"grope_warn": [
+		"Hey! Watch your hands.",
+		"Not there!",
+		"Excuse me?"
+	],
+	"grope": [
+		"You pervert!",
+		"Get your slimy hands off me!",
+		"How dare you!"
+	]
+}

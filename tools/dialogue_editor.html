@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonesetter: patient dialogue</title>
+<style>
+  :root {
+    --paper: #f3e3c3; --paper-2: #ead6ae; --ink: #2a1a12; --faint: #6a4a32; --rule: #b89a68;
+    --red: #a8261c; --green: #1f6a52; --gold: #b07a1a; --bg: #2a0d10;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 Georgia, "Noto Serif", serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--paper-2); border-bottom: 2px solid var(--ink);
+    padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+  header h1 { font-size: 20px; margin: 0 8px 0 0; letter-spacing: .04em; }
+  header .grow { flex: 1; }
+  button { font: inherit; font-size: 15px; padding: 6px 12px; border: 1.5px solid var(--ink); background: var(--paper);
+    color: var(--ink); border-radius: 4px; cursor: pointer; }
+  button:hover { background: #fff3d6; }
+  button.main { background: var(--red); color: #fff; border-color: var(--red); }
+  button.main:hover { background: #c23226; }
+  button.small { font-size: 13px; padding: 2px 8px; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+  #status { font-size: 14px; color: var(--faint); }
+  main { max-width: 980px; margin: 0 auto; padding: 18px 16px 80px; }
+  .card { background: var(--paper); border-radius: 6px; padding: 14px 18px; margin: 0 0 14px; }
+  .intro p { margin: 4px 0; }
+  .intro code { background: var(--paper-2); padding: 1px 5px; border-radius: 3px; font-size: 14px; }
+  textarea#voice { width: 100%; min-height: 64px; font: inherit; padding: 8px; border: 1.5px solid var(--rule); border-radius: 4px;
+    background: #fff8e6; color: var(--ink); resize: vertical; }
+  h2 { color: var(--paper); font-size: 15px; letter-spacing: .14em; text-transform: uppercase; margin: 26px 0 8px; font-weight: normal; }
+  .moment h3 { margin: 0; font-size: 18px; }
+  .moment .when { margin: 2px 0 10px; color: var(--faint); font-size: 15px; }
+  .moment .needs { color: var(--red); font-size: 14px; }
+  .line { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin: 0 0 8px; }
+  .line input { width: 100%; font: inherit; padding: 7px 9px; border: 1.5px solid var(--rule); border-radius: 4px; background: #fff8e6; color: var(--ink); }
+  .line.changed input { border-color: var(--green); background: #f0f8ea; }
+  .line.bad input { border-color: var(--red); background: #fdeceb; }
+  .line .was { grid-column: 1 / -1; font-size: 13px; color: var(--faint); margin-top: -3px; }
+  .line .was b { font-weight: normal; font-style: italic; }
+  .line .warn { grid-column: 1 / -1; font-size: 13px; color: var(--red); margin-top: -3px; }
+  .slot { font-size: 13px; color: var(--faint); align-self: center; white-space: nowrap; }
+  .row-actions { display: flex; gap: 6px; }
+  label.check { font-size: 14px; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>正骨 Patient dialogue</h1>
+  <button id="open">Open patient_lines.json</button>
+  <button id="save" class="main">Save</button>
+  <button id="download">Download a copy</button>
+  <label class="check"><input type="checkbox" id="todo"> only lines I haven't rewritten</label>
+  <span class="grow"></span>
+  <span id="status" role="status" aria-live="polite"></span>
+</header>
+<main>
+  <div class="card intro">
+    <p><b>How this works.</b> Everything the patient says lives in <code>data/patient_lines.json</code>. Started with
+      <b>Edit dialogue.bat</b>, this page has already loaded that file: rewrite what you like and press <b>Save</b> (or Ctrl+S), and the game
+      uses it next time it starts.</p>
+    <p>Each moment can have as many lines as you like; the game picks one at random. Under each box is the line as it was when this page was made.
+      <code>%s</code> is a word the game fills in (a body part, say): keep as many as the moment asks for. Your work is also kept in this browser as you type.</p>
+    <p style="margin-top:10px"><b>Notes on their voice</b> (only for you, never saved to the game): how should your patients sound?</p>
+    <textarea id="voice" aria-label="Notes on their voice" placeholder="e.g. dry, a bit sarcastic, never says 'heavens'; complains like my uncle..."></textarea>
+  </div>
+  <div id="moments"></div>
+</main>
+<input type="file" id="pick" accept=".json,application/json" class="hidden">
+<script>
+// the lines as they were when this page was made (shown under each box, for reference)
+const ORIGINAL = {"grope_warn": ["Hey! Watch your hands.", "Not there!", "Excuse me?"], "grope": ["You pervert!", "Get your slimy hands off me!", "How dare you!"], "greet": ["Please, be gentle."], "found": ["Ah! That is where it stops.", "Mm, right there, it catches.", "That is the one."], "spot_near": ["mm.", "hn.", "mm..."], "spot_on": ["*grunts*", "mmh!", "nngh."], "tug_at": ["Oh! I felt that in my %s.", "Ooh. That went right into my %s.", "Mm! My %s just caught.", "Ah, that pulls on my %s."], "rough_warn": ["Easy...", "Careful...", "Slowly..."], "rough_hurt": ["Too rough!", "Ow! Gently!", "Not so hard!"], "over_warn": ["Ah... that is as far as it goes.", "Careful, it stops there.", "Hnn... no further."], "over_hurt": ["Ow! That does not bend that way!", "Aaah! Too far!", "Stop! Stop!"], "reflex_fail": ["Agh! You fought me!", "Ow! Not like that!", "Hnngh! That hurt!"], "rushed": ["Slow down...", "You are making me nervous.", "Easy!"], "flinch": ["No! Stop! Let me breathe!"], "sliding": ["Whoa, I am sliding!", "You are rolling me over!", "My whole body is moving!"], "slipping": ["Your hand is slipping on my back!"], "pin_here": ["Hold %s down, would you?", "Steady %s first, or I'll just slide.", "Could you keep %s still?"], "part_crack": ["Mm... a little better. Not yet.", "Oh... it moved. There is more in there.", "Again... it is still tight."], "crack": ["Ohhh. Oh, that is so much better.", "Ahh! It moves!", "Mmm... there it is.", "Oh, heavens."], "one_more": ["Not that one again... please.", "If you hurt it once more..."], "near_death": ["Please... I cannot take any more."], "done": ["I feel like a new person!"], "breath": ["Hhh—", "*holds breath*"], "pull": ["Nngh..."], "spasm": ["Hnn—"], "pose": ["Face down again.", "Onto my side? Alright...", "On my back now?"], "roll_words": ["Not like this. You can't get at it from here.", "It won't give while I lie like this.", "Mm. Not from this side."], "roll_cue": ["Here. Like this.", "This way."], "roll_offer": ["Shall I turn over for you?", "Let me turn. Shall I?"], "roll_fine": ["No need. I lie right for that.", "I'm fine as I am for that."], "roll_no_hold": ["Turn over? Show me where first.", "Which part? Take hold of it."], "reduced": ["Ohh... it's back. It's back in.", "Ahh! Oh, thank heavens.", "Oh. Oh, I can feel my arm again."], "thrust_bad": ["HGHK! Not there!", "AAH! What are you doing?!", "Gh! Stop! Not there!"], "thrust_wrong": ["OW! What was that for?!", "Agh! That is not what's wrong!", "Hh! Don't do that!"], "thrust_braced": ["Oof! I wasn't ready!", "Hh! I was breathing in!", "Nngh! Wait for me!"], "yank": ["Agh! Don't wrench it!", "Ow! Not so hard!"], "complaint_region": ["My %s. It catches."], "complaint_stuck": ["My %s is stuck. It stops when I try %s."], "complaint_out": ["My %s has come out of its socket. I can't lift it."], "tightness_moved": ["Ah... but now my %s feels tight."], "greet_emperor": ["You are the new one. Do not keep me waiting.", "So. You are the bonesetter they speak of."]};
+
+// every moment: [key, name, when it's said, how many %s it needs, fixed slots (names) or null]
+const GROUPS = [
+  ["Arriving", [
+    ["greet", "Greeting", "As they lie down, if they are a patient who talks.", 0, null],
+    ["complaint_stuck", "What's wrong: they know exactly", "On the case notes. First %s is the joint (\"left shoulder\"), second is what they can't do (\"lifting it\").", 2, null],
+    ["complaint_region", "What's wrong: only roughly", "On the case notes. %s is the region, or several joined with \"and my\" (\"shoulder and my back\").", 1, null],
+    ["complaint_out", "What's wrong: out of its socket", "On the case notes, for a dislocated joint. %s is the joint.", 1, null],
+  ]],
+  ["Feeling around", [
+    ["found", "You found the stuck spot", "The first time you bring a stuck joint to where it stops.", 0, null],
+    ["spot_near", "Hand near the sore spot", "A small sound as your hand passes close to it. Keep these very short.", 0, null],
+    ["spot_on", "Hand on the sore spot", "A stronger sound when your hand is right on it. Keep these very short.", 0, null],
+    ["tug_at", "Felt it somewhere else", "Moving one part pulls at a stuck joint elsewhere. %s is where they felt it (\"shoulder\").", 1, null],
+  ]],
+  ["Warnings (nothing hurt yet)", [
+    ["rough_warn", "Pressing too hard", "Your pressure is close to the red.", 0, null],
+    ["over_warn", "End of the range", "You are pushing a joint past where it naturally stops, or past a stuck stop.", 0, null],
+    ["rushed", "Moving them too fast", "They are getting tense.", 0, null],
+    ["sliding", "The body is sliding", "You are levering with nothing pinned, and the whole body comes with you.", 0, null],
+    ["slipping", "Your pin is slipping", "Your pinning hand is losing its place.", 0, null],
+    ["pin_here", "Your pin isn't holding", "You press a joint at its stop, but nothing holds the body where it should be held. %s is where to hold them (\"my shoulders\", \"my hips\").", 1, null],
+    ["one_more", "One hurt from the limit", "A joint has been hurt and can't take another.", 0, null],
+    ["near_death", "Close to dying", "They can barely take any more.", 0, null],
+  ]],
+  ["Hurt", [
+    ["rough_hurt", "Pressed into the red", "You held the pressure too rough.", 0, null],
+    ["over_hurt", "Forced past the end", "A joint was pushed past its range for too long.", 0, null],
+    ["reflex_fail", "A reflex went wrong", "You answered the body's reflex badly.", 0, null],
+    ["flinch", "They flinch away", "Fully tense: they pull out of your hands.", 0, null],
+    ["yank", "Wrenched", "You jerked a dislocated joint instead of pulling steadily.", 0, null],
+    ["thrust_bad", "Thrust on the head, neck or belly", "The worst place to drop your weight.", 0, null],
+    ["thrust_wrong", "Thrust where nothing is stuck", "A thrust that had nothing to put right.", 0, null],
+    ["thrust_braced", "Thrust on a breath in", "They were braced: it didn't go through.", 0, null],
+  ]],
+  ["Hands where they shouldn't be", [
+    ["grope_warn", "The first time", "Your hand went somewhere private (a woman's chest, the buttocks): they flinch and warn you.", 0, null],
+    ["grope", "Every time after", "They call you out, it costs merit, and they knock your hands away.", 0, null],
+  ]],
+  ["As a reflex starts", [
+    ["breath", "Breath reflex", "They catch their breath as it begins. Very short.", 0, null],
+    ["pull", "Tug of war", "They start to pull against you. Very short.", 0, null],
+    ["spasm", "Spasm", "It seizes. Very short.", 0, null],
+  ]],
+  ["Relief", [
+    ["part_crack", "A shift, but not free yet", "One of several shifts a joint needs.", 0, null],
+    ["crack", "A joint freed", "The last shift: it moves again.", 0, null],
+    ["reduced", "A dislocation back in", "The joint slides home.", 0, null],
+    ["tightness_moved", "The tightness moved", "After a joint is freed, another one tightens. %s is where (\"neck\").", 1, null],
+    ["done", "All done", "Everything is free: they get up.", 0, null],
+  ]],
+  ["The Emperor", [
+    ["greet_emperor", "Greeting", "The Emperor lies down on your table: the last patient of the day.", 0, null],
+  ]],
+  ["Turning over", [
+    ["pose", "After they turn", "One line for each way they can end up lying. The order matters.", 0, ["now face down", "now on their side", "now on their back"]],
+    ["roll_words", "Wrong way up for this joint", "You are pressing a joint that can't be worked the way they lie.", 0, null],
+    ["roll_cue", "Showing you which way", "They hint at how they should lie.", 0, null],
+    ["roll_offer", "Offering to turn", "They offer to turn over for you.", 0, null],
+    ["roll_fine", "Already lying right", "You asked them to turn, and there was no need.", 0, null],
+    ["roll_no_hold", "Asked to turn, holding nothing", "You asked them to turn without taking hold of a part first.", 0, null],
+  ]],
+];
+
+const STORE = "bonesetter-dialogue-draft";
+const VOICE = "bonesetter-dialogue-voice";
+let lines = {};          // what's being edited: {moment: [lines]}
+let handle = null;       // the opened file, when the browser lets us write to it
+let served = false;      // the page came from tools/dialogue_editor.py, which reads and writes the game's file for us
+let extras = {};         // moments in the file this page doesn't know about: kept as they are
+
+const $ = id => document.getElementById(id);
+const count = s => (s.match(/%s/g) || []).length;
+
+function say(text, bad) { $("status").textContent = text; $("status").style.color = bad ? "var(--red)" : ""; }
+
+function load(data, from) {
+  lines = {}; extras = {};
+  const known = new Set(GROUPS.flatMap(g => g[1].map(m => m[0])));
+  for (const [k, v] of Object.entries(data)) {
+    if (!Array.isArray(v)) continue;
+    (known.has(k) ? lines : extras)[k] = v.map(String);
+  }
+  for (const k of known) if (!lines[k] || !lines[k].length) lines[k] = (ORIGINAL[k] || [""]).slice();
+  draw();
+  say(from);
+}
+
+function remember() { try { localStorage.setItem(STORE, JSON.stringify(lines)); } catch (e) {} progress(); }
+
+function progress() {
+  let all = 0, mine = 0;
+  for (const g of GROUPS) for (const m of g[1]) for (const [i, t] of (lines[m[0]] || []).entries()) {
+    all++; if (t.trim() !== "" && t !== (ORIGINAL[m[0]] || [])[i]) mine++;
+  }
+  document.title = `(${mine}/${all}) Bonesetter: patient dialogue`;
+  $("save").dataset.note = `${mine} of ${all} lines are yours`;
+  return [mine, all];
+}
+
+function draw() {
+  const root = $("moments"); root.textContent = "";
+  const only = $("todo").checked;
+  for (const [group, moments] of GROUPS) {
+    const h = document.createElement("h2"); h.textContent = group; root.append(h);
+    for (const [key, name, when, need, slots] of moments) {
+      const card = document.createElement("div"); card.className = "card moment";
+      const h3 = document.createElement("h3"); h3.textContent = name;
+      const p = document.createElement("p"); p.className = "when"; p.textContent = when;
+      if (need) { const n = document.createElement("span"); n.className = "needs"; n.textContent = ` Needs ${need} × %s.`; p.append(n); }
+      card.append(h3, p);
+      let shown = 0;
+      lines[key].forEach((text, i) => {
+        const was = (ORIGINAL[key] || [])[i];
+        const changed = text.trim() !== "" && text !== was;
+        if (only && changed) return;
+        shown++;
+        const row = document.createElement("div"); row.className = "line";
+        const input = document.createElement("input"); input.type = "text"; input.value = text;
+        input.setAttribute("aria-label", `${name}, line ${i + 1}`);
+        const side = document.createElement("div"); side.className = "row-actions";
+        if (slots) { const s = document.createElement("span"); s.className = "slot"; s.textContent = slots[i] || ""; side.append(s); }
+        else {
+          const del = document.createElement("button"); del.className = "small"; del.textContent = "Remove"; del.title = "Remove this line";
+          del.disabled = lines[key].length <= 1;
+          del.onclick = () => { lines[key].splice(i, 1); remember(); draw(); };
+          side.append(del);
+        }
+        row.append(input, side);
+        if (was !== undefined) {
+          const w = document.createElement("div"); w.className = "was"; w.append("was: "); const b = document.createElement("b"); b.textContent = was; w.append(b);
+          { const back = document.createElement("button"); back.className = "small"; back.textContent = "put back"; back.style.marginLeft = "8px";
+            back.onclick = () => { lines[key][i] = was; remember(); draw(); }; w.append(back); }
+          row.append(w);
+        }
+        const warn = document.createElement("div"); warn.className = "warn hidden"; row.append(warn);
+        const check = () => {
+          const t = input.value; lines[key][i] = t;
+          row.classList.toggle("changed", t.trim() !== "" && t !== was);
+          const wrong = t.trim() === "" ? "Empty: the patient would say nothing here." : (count(t) !== need ? `This moment needs ${need} × %s, and this line has ${count(t)}.` : "");
+          row.classList.toggle("bad", wrong !== ""); warn.textContent = wrong; warn.classList.toggle("hidden", wrong === "");
+        };
+        input.oninput = () => { check(); remember(); };
+        check();
+        card.append(row);
+      });
+      if (!slots) {
+        const add = document.createElement("button"); add.className = "small"; add.textContent = "+ another line";
+        add.onclick = () => { lines[key].push(""); remember(); draw(); const ins = card.querySelectorAll("input"); ins[ins.length - 1]?.focus(); };
+        card.append(add);
+      }
+      if (!only || shown) root.append(card);
+    }
+  }
+  progress();
+}
+
+function problems() {
+  const out = [];
+  for (const g of GROUPS) for (const [key, name, , need, slots] of g[1]) {
+    const all = lines[key];
+    if (slots && all.length !== slots.length) out.push(`${name}: needs exactly ${slots.length} lines`);
+    all.forEach((t, i) => {
+      if (t.trim() === "") out.push(`${name}, line ${i + 1}: empty`);
+      else if (count(t) !== need) out.push(`${name}, line ${i + 1}: needs ${need} × %s`);
+    });
+  }
+  return out;
+}
+
+function asJson() {
+  const out = {};
+  for (const g of GROUPS) for (const m of g[1]) out[m[0]] = lines[m[0]].map(t => t.trim());
+  Object.assign(out, extras);
+  return JSON.stringify(out, null, "\t") + "\n";
+}
+
+function ready() {
+  const bad = problems();
+  if (bad.length) { say(`Not saved. Fix ${bad.length} line${bad.length > 1 ? "s" : ""} first: ${bad[0]}`, true); return false; }
+  return true;
+}
+
+async function save() {
+  if (!ready()) return;
+  if (served) {
+    try {
+      const r = await fetch("lines", { method: "PUT", headers: { "Content-Type": "application/json", "X-Dialogue-Editor": "1" }, body: asJson() });
+      if (!r.ok) throw new Error(await r.text());
+      const [mine, all] = progress();
+      try { localStorage.removeItem(STORE); } catch (e) {}
+      say(`Saved to data/patient_lines.json. ${mine} of ${all} lines are yours. Restart the game to hear them.`);
+    } catch (e) { say("Couldn't save: " + e.message + ". Is the editor's window still open?", true); }
+    return;
+  }
+  if (!handle) { if (window.showSaveFilePicker) {
+      try { handle = await showSaveFilePicker({ suggestedName: "patient_lines.json", types: [{ description: "JSON", accept: { "application/json": [".json"] } }] }); }
+      catch (e) { return; }
+    } else { download(); return; } }
+  try {
+    const w = await handle.createWritable(); await w.write(asJson()); await w.close();
+    const [mine, all] = progress();
+    say(`Saved to ${handle.name}. ${mine} of ${all} lines are yours. Restart the game to hear them.`);
+  } catch (e) { say("Couldn't write the file: " + e.message, true); }
+}
+
+function download() {
+  if (!ready()) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([asJson()], { type: "application/json" }));
+  a.download = "patient_lines.json"; a.click(); URL.revokeObjectURL(a.href);
+  say("Downloaded patient_lines.json. Put it in the game's data folder, over the old one.");
+}
+
+async function open() {
+  if (window.showOpenFilePicker) {
+    try {
+      const [h] = await showOpenFilePicker({ types: [{ description: "JSON", accept: { "application/json": [".json"] } }] });
+      handle = h; read(await h.getFile());
+    } catch (e) {}
+  } else $("pick").click();
+}
+
+async function read(file) {
+  try { load(JSON.parse(await file.text()), `Opened ${file.name}.`); remember(); }
+  catch (e) { say("That file isn't valid JSON: " + e.message, true); }
+}
+
+$("open").onclick = open;
+$("save").onclick = save;
+$("download").onclick = download;
+$("todo").onchange = draw;
+$("pick").onchange = e => { if (e.target.files[0]) read(e.target.files[0]); };
+$("voice").value = localStorage.getItem(VOICE) || "";
+$("voice").oninput = e => { try { localStorage.setItem(VOICE, e.target.value); } catch (x) {} };
+window.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save(); } });
+
+// served by tools/dialogue_editor.py: the game's own file is loaded, and Save writes it. Opened
+// straight from disk a page can't read files, so then you open the file yourself
+async function start() {
+  let file = null;
+  try { const r = await fetch("lines", { cache: "no-store" }); if (r.ok) file = await r.json(); } catch (e) {}
+  let draft = null;
+  try { draft = JSON.parse(localStorage.getItem(STORE) || "null"); } catch (e) {}
+  if (file) {
+    served = true;
+    $("open").classList.add("hidden");
+    if (draft && JSON.stringify(draft) !== JSON.stringify(Object.fromEntries(Object.keys(draft).map(k => [k, file[k]])))) {
+      load(Object.assign({}, file, draft), "Loaded data/patient_lines.json, with changes you hadn't saved yet. Press Save to keep them.");
+    } else load(file, "Loaded data/patient_lines.json.");
+  } else if (draft) load(draft, "Picked up where you left off in this browser. Run Edit dialogue.bat instead and it loads and saves the game's file itself.");
+  else load(ORIGINAL, "Opened from disk, so this can't read the game's file. Run Edit dialogue.bat instead, or open patient_lines.json by hand.");
+}
+start();
+</script>
+</body>
+</html>

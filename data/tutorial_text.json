@@ -1,0 +1,163 @@
+{
+	"master": "Master Tan",
+	"parts": [
+		"First touch",
+		"Tug of war",
+		"Relaxxxx",
+		"The spine",
+		"Out of socket",
+		"On your own"
+	],
+	"steps": {
+		"walk": {
+			"bar": "Walk up to the table: [k]W A S D[/k].",
+			"title": "",
+			"pause": ""
+		},
+		"pin": {
+			"bar": "[k]Right-click[/k] his upper chest to pin it.",
+			"title": "",
+			"pause": ""
+		},
+		"grab": {
+			"bar": "[k]Hold left-click[/k] on his right arm.",
+			"title": "",
+			"pause": ""
+		},
+		"move": {
+			"bar": "Move the [k]mouse[/k] to move his arm, gently.",
+			"title": "Tension",
+			"pause": "The meter at the bottom of the screen shows how calm he is. Move slowly. If you rush, he tenses up. The tenser he is, the harder you must press, and the closer you come to hurting him. If the meter fills, he flinches away."
+		},
+		"range": {
+			"bar": "Find where the range of motion stops.",
+			"title": "Range of motion",
+			"pause": "The white bracket is the normal range of motion. This limb stops before it, indicated by the red bar."
+		},
+		"press": {
+			"bar": "Put pressure on the point by holding [k]Space[/k].",
+			"title": "Pressure",
+			"pause": "Hold [k]Space[/k] within the gold circle to exert the perfect amount of pressure to adjust the limb."
+		},
+		"flick": {
+			"bar": "[k]Flick[/k] the mouse!",
+			"title": "Shift",
+			"pause": "Flick your mouse to shift the joint"
+		},
+		"reflex_intro": {
+			"bar": "Hold [k]Space[/k] at the stop again.",
+			"title": "Reflexes",
+			"pause": "Some joints take more than one try. This time he may answer with a reflex. You respond with [k]Space[/k], and keep holding his arm. Handle it properly, or the joint won't shift."
+		},
+		"breath": {
+			"bar": "Hold [k]Space[/k] at the stop again.",
+			"title": "Reflex - Exhale Encore",
+			"pause": "Each dot is an exhale. Tap [k]Space[/k] as each dot reaches the line."
+		},
+		"again": {
+			"bar": "[k]Flick[/k] to shift it!",
+			"title": "",
+			"pause": ""
+		},
+		"hip_take": {
+			"bar": "Pin his hips. Then grab his right thigh.",
+			"title": "",
+			"pause": ""
+		},
+		"hip_press": {
+			"bar": "Find the trigger point",
+			"title": "",
+			"pause": ""
+		},
+		"pull": {
+			"bar": "Mash [k]Space[/k]!",
+			"title": "Reflex - Tug of War",
+			"pause": "The patient is fighting your pressure! Mash [k]Space[/k] to fight back!"
+		},
+		"hip_flick": {
+			"bar": "[k]Flick[/k]!",
+			"title": "",
+			"pause": ""
+		},
+		"knee_take": {
+			"bar": "Pin his right thigh. Hold his shin.",
+			"title": "",
+			"pause": ""
+		},
+		"knee_press": {
+			"bar": "Bend it to the trigger point.",
+			"title": "",
+			"pause": ""
+		},
+		"spasm": {
+			"bar": "Let go of [k]Space[/k]. Keep still. Then [k]flick[/k].",
+			"title": "Reflex - Reelaxx",
+			"pause": "Let go of [k]Space[/k], keep still, flick when the muscle relaxes."
+		},
+		"roll": {
+			"bar": "Hold a shoulder or hip. Press [k]R[/k] or [k]Q[/k] to turn the patient over",
+			"title": "Turning the next page",
+			"pause": "Some problems can only be treated in a specific orientation. For the back, the patient must be laying face down."
+		},
+		"stack": {
+			"bar": "[k]Right-click[/k] the mid-back, then [k]left-click[/k] the same spot.",
+			"title": "The Thrust",
+			"pause": "The back is shifted with your weight, not your arms. Stack both hands on the mid-back."
+		},
+		"lean": {
+			"bar": "Hold [k]Space[/k] to put your weight on the pressure point.",
+			"title": "",
+			"pause": ""
+		},
+		"thrust": {
+			"bar": "[k]Flick[/k] as he breathes out.",
+			"title": "",
+			"pause": ""
+		},
+		"socket_take": {
+			"bar": "Pin his shoulders. Take his right arm to the trigger point",
+			"title": "Out of socket",
+			"pause": "Some joints are dislocated and must be handled with extreme care."
+		},
+		"needle": {
+			"bar": "Hold [k]Space[/k]. Align the needle with the gold mark.",
+			"title": "",
+			"pause": ""
+		},
+		"swing": {
+			"bar": "Keep it on the mark until it clicks into place",
+			"title": "",
+			"pause": ""
+		},
+		"explore": {
+			"bar": "Find what's stuck: move his arms and legs, [k]both[/k] sides.",
+			"title": "Find it yourself",
+			"pause": "From now on, they only say where it hurts. Your hands are instruments. Use them and follow your intuition."
+		},
+		"own": {
+			"bar": "Now try on your own. Notes: [k]Tab[/k].",
+			"title": "",
+			"pause": ""
+		}
+	},
+	"hints": {
+		"pin": "Pin first: [k]right-click[/k] where I showed you.",
+		"tap": "Tap [k]Space[/k] on each dot.",
+		"again": "Not quite. Hold [k]Space[/k] at the stop, and try again."
+	},
+	"between": [
+		"Forcing past the range of motion, exerting too much pressure, or rushing, can be lethal. Each body part gets three strikes. \nRefer to your scroll: [k]Tab[/k]",
+		"Don't give in to a pull.",
+		"Wait for an opening, then strike with elegance",
+		"The patient's orientation is key",
+		"Steady hands wins the race",
+		"I can teach you all of my techniques, my apprentice, but you can only improve with practice."
+	],
+	"done_heading": "%s: Complete",
+	"ready_heading": "Master Tan",
+	"dead": {
+		"heading": "He's dead",
+		"text": "Too rough. Again, gently."
+	},
+	"last_button": "Enter the palace"
+}

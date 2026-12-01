@@ -1,0 +1,163 @@
+{
+	"master": "Master Tan",
+	"parts": [
+		"First touch",
+		"The tug of war",
+		"The spasm",
+		"The spine",
+		"Out of its socket",
+		"On your own"
+	],
+	"steps": {
+		"walk": {
+			"bar": "Walk up to the table: [k]W A S D[/k].",
+			"title": "Master Tan",
+			"pause": "Bo volunteers. One thing at a time: the bottom of the screen says what next."
+		},
+		"pin": {
+			"bar": "[k]Right-click[/k] the top of his chest.",
+			"title": "Pin",
+			"pause": "Your other hand holds the body still. A shoulder: pin the top of the chest."
+		},
+		"grab": {
+			"bar": "[k]Hold left-click[/k] on his right upper arm.",
+			"title": "Take hold",
+			"pause": "Hold left-click on the upper arm. Let go, and you let go of him."
+		},
+		"move": {
+			"bar": "Move the [k]mouse[/k]. Slowly.",
+			"title": "Move it",
+			"pause": "The mouse moves the limb now. Rush it and he tenses."
+		},
+		"range": {
+			"bar": "Find where it stops.",
+			"title": "The range",
+			"pause": "The pale bracket is its natural end. This one stops short of it."
+		},
+		"press": {
+			"bar": "Back to the right arm's stop. Hold [k]Space[/k].",
+			"title": "Press",
+			"pause": "White: your pressure. Gold: where it gives. Red: too rough. Hold it in the gold."
+		},
+		"flick": {
+			"bar": "[k]Flick[/k] the mouse!",
+			"title": "Shift it",
+			"pause": "It's open. Keep holding, and flick, sharply."
+		},
+		"reflex_intro": {
+			"bar": "Still stuck: it takes two.",
+			"title": "Reflexes",
+			"pause": "The patient may have a reflex. A reflex must be handled properly to shift the joint."
+		},
+		"breath": {
+			"bar": "Still stuck: it takes two. Hold [k]Space[/k] at the stop again.",
+			"title": "A reflex: the breath",
+			"pause": "This time his body answers. Tap Space as each dot reaches the line."
+		},
+		"again": {
+			"bar": "Open again: [k]flick[/k] to free it.",
+			"title": "",
+			"pause": ""
+		},
+		"hip_take": {
+			"bar": "Pin his hips. [k]Hold left-click[/k] on his right thigh.",
+			"title": "The hip",
+			"pause": "A hip: pin the hips, take the thigh."
+		},
+		"hip_press": {
+			"bar": "Find the stop. Hold [k]Space[/k].",
+			"title": "",
+			"pause": ""
+		},
+		"pull": {
+			"bar": "Mash [k]Space[/k]!",
+			"title": "A reflex: the pull",
+			"pause": "Mash Space to win the tug."
+		},
+		"hip_flick": {
+			"bar": "[k]Flick[/k]!",
+			"title": "",
+			"pause": ""
+		},
+		"knee_take": {
+			"bar": "Pin his right thigh. [k]Hold left-click[/k] on his shin.",
+			"title": "The knee",
+			"pause": "Pin just above the joint: for a knee, the thigh."
+		},
+		"knee_press": {
+			"bar": "Bend it to the stop. Hold [k]Space[/k].",
+			"title": "",
+			"pause": ""
+		},
+		"spasm": {
+			"bar": "Let go of [k]Space[/k]. Keep still. Then [k]flick[/k].",
+			"title": "A reflex: the spasm",
+			"pause": "A spasm. Let go of Space, keep still, flick when it goes slack."
+		},
+		"roll": {
+			"bar": "Hold a shoulder or hip. Press [k]R[/k] or [k]Q[/k].",
+			"title": "Turning him over",
+			"pause": "The back is done face down. Hold him, press R or Q."
+		},
+		"stack": {
+			"bar": "[k]Right-click[/k] mid-back, [k]left-click[/k] the same spot, hold [k]Space[/k].",
+			"title": "Your weight",
+			"pause": "Your weight, not your arms. One hand on the spot, the other on top. Hold Space."
+		},
+		"lean": {
+			"bar": "Hold [k]Space[/k] to put your weight on the pressure point.",
+			"title": "",
+			"pause": ""
+		},
+		"thrust": {
+			"bar": "[k]Flick[/k] as he breathes out.",
+			"title": "On the breath out",
+			"pause": "Flick up or down as he breathes out."
+		},
+		"socket_take": {
+			"bar": "Pin his shoulders. Take his right arm to its stop.",
+			"title": "Out of its socket",
+			"pause": "Out of its socket. Never force it."
+		},
+		"needle": {
+			"bar": "Hold [k]Space[/k]. Move the needle onto the gold mark.",
+			"title": "The needle",
+			"pause": "Steady pull. The needle shows the line: put it on the gold mark."
+		},
+		"swing": {
+			"bar": "Keep it on the mark as it swings home.",
+			"title": "",
+			"pause": ""
+		},
+		"explore": {
+			"bar": "Find what's stuck: move his arms and legs, [k]both[/k] sides.",
+			"title": "Find it yourself",
+			"pause": "From now on they only say where it hurts. Feel both sides: the stuck one stops short. Red bar: stuck. Cyan: how far the other side went."
+		},
+		"own": {
+			"bar": "Put him right. Notes: [k]Tab[/k].",
+			"title": "",
+			"pause": ""
+		}
+	},
+	"hints": {
+		"pin": "Pin first: [k]right-click[/k] where I showed you.",
+		"tap": "Tap [k]Space[/k] on each dot.",
+		"again": "Not quite. Hold [k]Space[/k] at the stop, and try again."
+	},
+	"between": [
+		"What hurts: forcing past the bracket, pressing into the red, rushing. Too many hurts kill.\nIt's all in your notes: [k]Tab[/k].",
+		"Don't give in to a pull.",
+		"Wait out a spasm, then be quick.",
+		"Lower back and pelvis: the same.",
+		"A steady pull, lined up. It goes home by itself.",
+		"That's all I can teach. Don't kill the Emperor."
+	],
+	"done_heading": "%s: done",
+	"ready_heading": "Ready",
+	"dead": {
+		"heading": "He's dead",
+		"text": "Too rough. Again, gently."
+	},
+	"last_button": "Enter the palace"
+}

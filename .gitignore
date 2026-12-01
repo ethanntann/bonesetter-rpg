@@ -1,0 +1,14 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# development files: notes, docs, prototypes, scratch checks, caches
+*.md
+docs/
+prototypes/
+creak_check/
+.claude/
+__pycache__/
+*.pyc
+*.tmp
+*.tmp.wav

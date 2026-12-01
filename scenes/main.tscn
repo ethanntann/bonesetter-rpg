@@ -1,0 +1,187 @@
+[gd_scene format=3 uid="uid://colqtchgich4k"]
+
+[ext_resource type="Script" uid="uid://c2jf37qlrlk0r" path="res://patient/patient.gd" id="1_sugp2"]
+[ext_resource type="PackedScene" path="res://assets/characters/character.tscn" id="2_jyhfs"]
+[ext_resource type="Material" uid="uid://7iqoe5uoop3n" path="res://materials/wood.tres" id="3_tbgi4"]
+[ext_resource type="Script" uid="uid://ba28yp0cbmyg7" path="res://player/player.gd" id="4_jyhfs"]
+[ext_resource type="Script" uid="uid://b5g30bxh6irg5" path="res://player/hands.gd" id="5_tbgi4"]
+[ext_resource type="Script" uid="uid://bgpkx15r8ashg" path="res://game/treatment.gd" id="6_game"]
+[ext_resource type="Script" uid="uid://ckg3vmx70pc8f" path="res://player/fp_body.gd" id="7_body"]
+[ext_resource type="PackedScene" uid="uid://gptnrstq1i5s" path="res://assets/characters/skeleton_animated.glb" id="8_skel"]
+
+[sub_resource type="Environment" id="Environment_xrivr"]
+background_mode = 1
+background_color = Color(0.078431375, 0.03137255, 0.023529412, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 0.8235294, 0.627451, 1)
+ambient_light_energy = 0.45
+fog_enabled = true
+fog_light_color = Color(0.24313726, 0, 0.078431375, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_xrivr"]
+size = Vector2(14, 14)
+
+[sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_xrivr"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_xrivr"]
+size = Vector3(2.4, 0.08, 0.84)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tefeu"]
+albedo_color = Color(0.16862746, 0.078431375, 0.047058824, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="BoxMesh_13qdw"]
+size = Vector3(2.1, 0.035, 0.7)
+
+[sub_resource type="BoxMesh" id="BoxMesh_b1lj4"]
+size = Vector3(0.08, 0.72, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_njqwk"]
+size = Vector3(0.08, 0.72, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wi6ju"]
+size = Vector3(0.08, 0.72, 0.08)
+
+[sub_resource type="BoxMesh" id="BoxMesh_7f2x3"]
+size = Vector3(0.08, 0.72, 0.08)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xrivr"]
+size = Vector3(2.4, 0.08, 0.84)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_pad"]
+size = Vector3(2.1, 0.035, 0.7)
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_xrivr"]
+radius = 0.25
+height = 1.6
+
+[node name="Main" type="Node3D" unique_id=790220968]
+
+[node name="Patient" type="Node3D" parent="." unique_id=1618417707 node_paths=PackedStringArray("lie_on")]
+transform = Transform3D(-4.371139e-08, -1, -4.371139e-08, 0, -4.371139e-08, 1, -1, 4.371139e-08, 1.9106855e-15, 0.68783534, 1.5979074, 0)
+script = ExtResource("1_sugp2")
+lie_on = NodePath("../Table/PatientSpot")
+xray_model = ExtResource("8_skel")
+
+[node name="Model" parent="Patient" unique_id=1255728457 instance=ExtResource("2_jyhfs")]
+
+[node name="Env" type="WorldEnvironment" parent="." unique_id=1448985758]
+environment = SubResource("Environment_xrivr")
+
+[node name="KeyLight" type="DirectionalLight3D" parent="." unique_id=2115144012]
+transform = Transform3D(0.9396926, -0.28016648, 0.1961747, 0, 0.57357645, 0.81915206, -0.34202012, -0.76975113, 0.53898555, 0, 0, 0)
+light_color = Color(1, 0.8509804, 0.65882355, 1)
+shadow_enabled = true
+
+[node name="LampL" type="OmniLight3D" parent="." unique_id=490918217]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 2.3, -0.9)
+light_color = Color(1, 0.6039216, 0.3137255, 1)
+light_energy = 1.4
+
+[node name="LampR" type="OmniLight3D" parent="." unique_id=1238125990]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, 2.4, -1.1)
+light_color = Color(1, 0.6039216, 0.3137255, 1)
+light_energy = 1.4
+
+[node name="Floor" type="StaticBody3D" parent="." unique_id=446823949]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor" unique_id=460863934]
+mesh = SubResource("PlaneMesh_xrivr")
+surface_material_override/0 = ExtResource("3_tbgi4")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=926641560]
+shape = SubResource("WorldBoundaryShape3D_xrivr")
+
+[node name="Table" type="Node3D" parent="." unique_id=1978534270]
+
+[node name="PatientSpot" type="Marker3D" parent="Table" unique_id=2100424797]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.124, 0.85, -0.0085)
+
+[node name="Body" type="StaticBody3D" parent="Table" unique_id=1229159576]
+
+[node name="Top" type="MeshInstance3D" parent="Table/Body" unique_id=1851211718]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 0.76, 0)
+mesh = SubResource("BoxMesh_xrivr")
+surface_material_override/0 = SubResource("StandardMaterial3D_tefeu")
+
+[node name="Pad" type="MeshInstance3D" parent="Table/Body" unique_id=1154398176]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.815, 0)
+mesh = SubResource("BoxMesh_13qdw")
+surface_material_override/0 = SubResource("StandardMaterial3D_tefeu")
+
+[node name="Leg1" type="MeshInstance3D" parent="Table/Body" unique_id=1690376067]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.05, 0.36, 0.34)
+mesh = SubResource("BoxMesh_b1lj4")
+surface_material_override/0 = SubResource("StandardMaterial3D_tefeu")
+
+[node name="Leg2" type="MeshInstance3D" parent="Table/Body" unique_id=787711007]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.15, 0.36, 0.34)
+mesh = SubResource("BoxMesh_njqwk")
+surface_material_override/0 = SubResource("StandardMaterial3D_tefeu")
+
+[node name="Leg3" type="MeshInstance3D" parent="Table/Body" unique_id=1749984719]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.05, 0.36, -0.34)
+mesh = SubResource("BoxMesh_wi6ju")
+surface_material_override/0 = SubResource("StandardMaterial3D_tefeu")
+
+[node name="Leg4" type="MeshInstance3D" parent="Table/Body" unique_id=841915017]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.15, 0.36, -0.34)
+mesh = SubResource("BoxMesh_7f2x3")
+surface_material_override/0 = SubResource("StandardMaterial3D_tefeu")
+
+[node name="TopShape" type="CollisionShape3D" parent="Table/Body" unique_id=2143752144]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 0.76, 0)
+shape = SubResource("BoxShape3D_xrivr")
+
+[node name="PadShape" type="CollisionShape3D" parent="Table/Body" unique_id=682230196]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.815, 0)
+shape = SubResource("BoxShape3D_pad")
+
+[node name="Player" type="CharacterBody3D" parent="." unique_id=408439086]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 0, 1.1)
+collision_layer = 2
+script = ExtResource("4_jyhfs")
+
+[node name="Collision" type="CollisionShape3D" parent="Player" unique_id=2045083457]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("CapsuleShape3D_xrivr")
+
+[node name="Head" type="Node3D" parent="Player" unique_id=1533389711]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
+
+[node name="Camera3D" type="Camera3D" parent="Player/Head" unique_id=1500176682]
+current = true
+fov = 70.0
+near = 0.02
+
+[node name="Hands" type="Node3D" parent="Player" unique_id=1680919792 node_paths=PackedStringArray("patient")]
+script = ExtResource("5_tbgi4")
+patient = NodePath("../../Patient")
+
+[node name="Body" type="Node3D" parent="Player" unique_id=777929512 node_paths=PackedStringArray("hands")]
+script = ExtResource("7_body")
+hands = NodePath("../Hands")
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=1484659405]
+
+[node name="Crosshair" type="ColorRect" parent="HUD" unique_id=1697645360]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -3.0
+offset_top = -3.0
+offset_right = 3.0
+offset_bottom = 3.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.9647059, 0.91764706, 0.8392157, 1)
+
+[node name="Game" type="Node" parent="." unique_id=507344611 node_paths=PackedStringArray("patient", "player", "hands", "crosshair")]
+script = ExtResource("6_game")
+patient = NodePath("../Patient")
+player = NodePath("../Player")
+hands = NodePath("../Player/Hands")
+crosshair = NodePath("../HUD/Crosshair")

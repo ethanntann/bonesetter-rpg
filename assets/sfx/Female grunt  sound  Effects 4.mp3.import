@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://bhluwosmhi0y4"
+path="res://.godot/imported/Female grunt  sound  Effects 4.mp3-a126ebe4fe21adf266b61360d0da7e48.mp3str"
+
+[deps]
+
+source_file="res://assets/sfx/Female grunt  sound  Effects 4.mp3"
+dest_files=["res://.godot/imported/Female grunt  sound  Effects 4.mp3-a126ebe4fe21adf266b61360d0da7e48.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

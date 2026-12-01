@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonesetter: tutorial</title>
+<style>
+  :root {
+    --paper: #f3e3c3; --paper-2: #ead6ae; --ink: #2a1a12; --faint: #6a4a32; --rule: #b89a68;
+    --red: #a8261c; --green: #1f6a52; --gold: #b07a1a; --bg: #2a0d10;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 Georgia, "Noto Serif", serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--paper-2); border-bottom: 2px solid var(--ink);
+    padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+  header h1 { font-size: 20px; margin: 0 8px 0 0; letter-spacing: .04em; }
+  header .grow { flex: 1; }
+  button { font: inherit; font-size: 15px; padding: 6px 12px; border: 1.5px solid var(--ink); background: var(--paper);
+    color: var(--ink); border-radius: 4px; cursor: pointer; }
+  button:hover { background: #fff3d6; }
+  button.main { background: var(--red); color: #fff; border-color: var(--red); }
+  button.main:hover { background: #c23226; }
+  button.small { font-size: 13px; padding: 2px 8px; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+  #status { font-size: 14px; color: var(--faint); }
+  main { max-width: 980px; margin: 0 auto; padding: 18px 16px 80px; }
+  .card { background: var(--paper); border-radius: 6px; padding: 14px 18px; margin: 0 0 14px; }
+  .intro p { margin: 4px 0; }
+  .intro code { background: var(--paper-2); padding: 1px 5px; border-radius: 3px; font-size: 14px; }
+  h2 { color: var(--paper); font-size: 15px; letter-spacing: .14em; text-transform: uppercase; margin: 26px 0 8px; font-weight: normal; }
+  .step h3 { margin: 0; font-size: 18px; }
+  .step .when { margin: 2px 0 10px; color: var(--faint); font-size: 15px; }
+  .field { margin: 0 0 10px; }
+  .field label { display: block; font-size: 13px; color: var(--faint); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 2px; }
+  .field input, .field textarea { width: 100%; font: inherit; padding: 7px 9px; border: 1.5px solid var(--rule); border-radius: 4px; background: #fff8e6; color: var(--ink); }
+  .field textarea { min-height: 52px; resize: vertical; }
+  .field.changed input, .field.changed textarea { border-color: var(--green); background: #f0f8ea; }
+  .field.bad input, .field.bad textarea { border-color: var(--red); background: #fdeceb; }
+  .field .was { font-size: 13px; color: var(--faint); margin-top: 2px; }
+  .field .was b { font-weight: normal; font-style: italic; }
+  .field .warn { font-size: 13px; color: var(--red); }
+  .field .len { float: right; font-size: 12px; color: var(--faint); text-transform: none; letter-spacing: 0; }
+  .preview { margin-top: 4px; font-size: 14px; color: var(--faint); }
+  .preview .k { color: var(--gold); font-weight: bold; }
+  .two { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>正骨 Tutorial</h1>
+  <button id="save" class="main">Save</button>
+  <button id="download">Download a copy</button>
+  <span class="grow"></span>
+  <span id="status" role="status" aria-live="polite"></span>
+</header>
+<main>
+  <div class="card intro">
+    <p><b>How this works.</b> Everything the master says in the tutorial (the day's first patient) lives in <code>data/tutorial_text.json</code>.
+      Started with <b>Edit tutorial.bat</b>, this page has loaded that file: change what you like and press <b>Save</b> (or Ctrl+S). The game reads it
+      each time the tutorial starts.</p>
+    <p>Each step has a <b>bar line</b> (the instruction at the bottom of the screen) and, if you like, a <b>pause</b>: the game stops and a box with a
+      title and a few words appears beside what it's about. Leave the pause empty for none. Write <code>[k]Space[/k]</code> to show a key in gold.
+      Under each box is the text as it was when this page was made.</p>
+  </div>
+  <div id="steps"></div>
+</main>
+<script>
+// the text as it was when this page was made (filled in from the file the first time it loads)
+let ORIGINAL = null;
+
+// the parts, and each step: [id, name, when the bar shows it, when its pause comes]
+const PARTS = [
+  ["walk", "Walk up", "First thing in the tutorial.", "As the tutorial begins."],
+  ["pin", "Pin", "After walking up to the table.", "As the step begins, pointing at where the pin goes."],
+  ["grab", "Take hold", "Once pinned.", "As the step begins, pointing at the upper arm."],
+  ["move", "Move it", "Holding the arm.", "As the step begins, pointing at the tension gauge."],
+  ["range", "The range", "After moving the arm about.", "When you first reach the stop (the red bar on screen), pointing at the shoulder's arc. The step waits for it."],
+  ["press", "Press", "After finding where it stops. Space works from here on.", "When the force disc first shows, pointing at it."],
+  ["flick", "Shift it", "The joint opened (no reflex the first time).", "When the joint is ready, pointing at it."],
+  ["reflex_intro", "Reflexes", "After the first shift: the joint needs another.", "Straight after the first shift, before you press again."],
+  ["breath", "The breath reflex", "After the first shift: press again.", "When the breath reflex starts, pointing at its bar."],
+  ["again", "Free it", "After the breath.", "As the step begins."],
+  ["hip_take", "The hip", "Part 2 begins.", "As the part begins, pointing at the hips."],
+  ["hip_press", "Press the hip", "Pinned and holding the thigh.", "As the step begins."],
+  ["pull", "The pull reflex", "Pressing the hip.", "When the pull starts, pointing at its bar."],
+  ["hip_flick", "Shift the hip", "After the pull.", "As the step begins."],
+  ["knee_take", "The knee", "Part 3 begins.", "As the part begins, pointing at the thigh."],
+  ["knee_press", "Press the knee", "Pinned and holding the shin.", "As the step begins."],
+  ["spasm", "The spasm reflex", "Pressing the knee.", "When the spasm starts, pointing at its bar."],
+  ["roll", "Turning him over", "Part 4 begins. R and Q work only here.", "As the part begins."],
+  ["stack", "Your weight", "He lies face down.", "As the step begins, pointing at the mid-back: before your hands are stacked."],
+  ["lean", "Lean in", "Both hands stacked on the spot. Space works from here on.", "As the step begins (empty: none)."],
+  ["thrust", "The thrust", "Hands stacked and leaning in.", "As the step begins."],
+  ["socket_take", "Out of socket", "Part 5 begins.", "As the part begins."],
+  ["needle", "The needle", "At the stop, pinned.", "When the disc first shows, pointing at it."],
+  ["swing", "Swing it home", "The needle's on the mark.", "As the step begins."],
+  ["explore", "Find it yourself", "Part 6 begins. Space doesn't press until you've compared a stuck joint with its other side.", "As the part begins."],
+  ["own", "On your own", "Once you've compared a stuck joint with the other side.", "As the step begins."],
+];
+const PART_OF = { walk: 0, hip_take: 1, knee_take: 2, roll: 3, socket_take: 4, explore: 5 };
+
+let text = {};
+let served = false;
+const $ = id => document.getElementById(id);
+
+function say(t, bad) { $("status").textContent = t; $("status").style.color = bad ? "var(--red)" : ""; }
+
+function balanced(s) {
+  const open = (s.match(/\[k\]/g) || []).length, close = (s.match(/\[\/k\]/g) || []).length;
+  return open === close;
+}
+
+function preview(s) {
+  const d = document.createElement("div"); d.className = "preview";
+  const parts = String(s).split(/(\[k\].*?\[\/k\])/g);
+  for (const p of parts) {
+    const m = p.match(/^\[k\](.*)\[\/k\]$/);
+    if (m) { const b = document.createElement("span"); b.className = "k"; b.textContent = m[1]; d.append(b); }
+    else d.append(p);
+  }
+  return d;
+}
+
+// a field: get/set into `text` along a path, and the original along the same path
+function at(obj, path) { return path.reduce((o, k) => (o == null ? undefined : o[k]), obj); }
+function put(obj, path, v) { let o = obj; for (const k of path.slice(0, -1)) o = o[k]; o[path[path.length - 1]] = v; }
+
+function field(parent, label, path, opts = {}) {
+  const box = document.createElement("div"); box.className = "field";
+  const lab = document.createElement("label"); lab.textContent = label;
+  const len = document.createElement("span"); len.className = "len"; lab.append(len);
+  const input = document.createElement(opts.long ? "textarea" : "input");
+  if (!opts.long) input.type = "text";
+  input.value = at(text, path) ?? "";
+  input.setAttribute("aria-label", label);
+  box.append(lab, input);
+  const was = at(ORIGINAL, path);
+  const wasRow = document.createElement("div"); wasRow.className = "was";
+  if (was !== undefined) { wasRow.append("was: "); const b = document.createElement("b"); b.textContent = was === "" ? "(nothing)" : was; wasRow.append(b);
+    const back = document.createElement("button"); back.className = "small"; back.textContent = "put back"; back.style.marginLeft = "8px";
+    back.onclick = () => { input.value = was; check(); remember(); }; wasRow.append(back); }
+  const warn = document.createElement("div"); warn.className = "warn";
+  let pv = preview(input.value);
+  box.append(pv, wasRow, warn);
+  const check = () => {
+    const v = input.value; put(text, path, v);
+    box.classList.toggle("changed", was !== undefined && v !== was);
+    wasRow.classList.toggle("hidden", was === undefined || v === was);
+    let bad = "";
+    if (!balanced(v)) bad = "A [k] without its [/k] (or the other way round).";
+    else if (opts.required && v.trim() === "") bad = "This can't be empty.";
+    else if (opts.percent && !v.includes("%s")) bad = "Keep the %s: the part's name goes there.";
+    warn.textContent = bad; box.classList.toggle("bad", bad !== "");
+    len.textContent = v.length + " letters";
+    const np = preview(v); np.classList.toggle("hidden", !v.includes("[k]")); pv.replaceWith(np); pv = np;
+  };
+  input.oninput = () => { check(); remember(); };
+  check();
+  parent.append(box);
+}
+
+function draw() {
+  const root = $("steps"); root.textContent = "";
+  const h = document.createElement("h2"); h.textContent = "Names"; root.append(h);
+  const names = document.createElement("div"); names.className = "card"; root.append(names);
+  field(names, "The master's name (before each line on the bottom bar: \"Master Tan: ...\"; empty: none)", ["master"]);
+  text.parts.forEach((p, i) => field(names, `Part ${i + 1}`, ["parts", i], { required: true }));
+  for (const [id, name, barWhen, pauseWhen] of PARTS) {
+    if (id in PART_OF) { const h2 = document.createElement("h2"); h2.textContent = `Part ${PART_OF[id] + 1}: ${text.parts[PART_OF[id]] || ""}`; root.append(h2); }
+    if (!text.steps[id]) text.steps[id] = { bar: "", title: "", pause: "" };
+    const card = document.createElement("div"); card.className = "card step";
+    const h3 = document.createElement("h3"); h3.textContent = name;
+    const p = document.createElement("p"); p.className = "when"; p.textContent = `Bar: ${barWhen} Pause: ${pauseWhen}`;
+    card.append(h3, p);
+    field(card, "Bottom bar", ["steps", id, "bar"], { required: true });
+    const two = document.createElement("div"); two.className = "two"; card.append(two);
+    field(two, "Pause title", ["steps", id, "title"]);
+    field(two, "Pause words (empty: no pause)", ["steps", id, "pause"], { long: true });
+    root.append(card);
+  }
+  const h4 = document.createElement("h2"); h4.textContent = "Between parts"; root.append(h4);
+  const between = document.createElement("div"); between.className = "card"; root.append(between);
+  field(between, "A part's card heading (%s is the part's name)", ["done_heading"], { required: true, percent: true });
+  text.between.forEach((b, i) => field(between, i < text.between.length - 1 ? `After part ${i + 1}` : "After the last part (then the day goes on)", ["between", i], { long: true }));
+  field(between, "The last card's heading", ["ready_heading"], { required: true });
+  field(between, "The last card's button (then the day goes on)", ["last_button"], { required: true });
+  const h5 = document.createElement("h2"); h5.textContent = "Other"; root.append(h5);
+  const other = document.createElement("div"); other.className = "card"; root.append(other);
+  field(other, "Bar, when the pin isn't holding", ["hints", "pin"], { required: true });
+  field(other, "Bar, while the breath reflex runs", ["hints", "tap"], { required: true });
+  field(other, "Bar, after a reflex got wrong or let pass (it comes again)", ["hints", "again"], { required: true });
+  field(other, "If Bo dies: heading", ["dead", "heading"], { required: true });
+  field(other, "If Bo dies: words", ["dead", "text"], { long: true });
+}
+
+const STORE = "bonesetter-tutorial-draft";
+function remember() { try { localStorage.setItem(STORE, JSON.stringify(text)); } catch (e) {} }
+
+function problems() { return [...document.querySelectorAll(".field.bad")].map(f => f.querySelector("label").firstChild.textContent); }
+
+function asJson() {
+  const known = new Set(PARTS.map(p => p[0]));
+  for (const id of Object.keys(text.steps)) if (!known.has(id)) delete text.steps[id];
+  return JSON.stringify(text, null, "\t") + "\n";
+}
+
+async function save() {
+  const bad = problems();
+  if (bad.length) { say(`Not saved. Fix "${bad[0]}" first${bad.length > 1 ? ` (and ${bad.length - 1} more)` : ""}.`, true); return; }
+  if (!served) { download(); return; }
+  try {
+    const r = await fetch("tutorial-text", { method: "PUT", headers: { "Content-Type": "application/json", "X-Dialogue-Editor": "1" }, body: asJson() });
+    if (!r.ok) throw new Error(await r.text());
+    try { localStorage.removeItem(STORE); } catch (e) {}
+    ORIGINAL = JSON.parse(JSON.stringify(text));
+    try { localStorage.setItem(STORE + "-original", JSON.stringify(ORIGINAL)); } catch (e) {}
+    draw();
+    say("Saved to data/tutorial_text.json. Start the tutorial again to see it.");
+  } catch (e) { say("Couldn't save: " + e.message + (e instanceof TypeError ? ". Is the editor's window still open? (Edit tutorial.bat)" : ""), true); }
+}
+
+function download() {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([asJson()], { type: "application/json" }));
+  a.download = "tutorial_text.json"; a.click(); URL.revokeObjectURL(a.href);
+  say("Downloaded tutorial_text.json. Put it in the game's data folder, over the old one.");
+}
+
+$("save").onclick = save;
+$("download").onclick = download;
+window.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save(); } });
+
+// unsaved work from before the steps changed, laid onto the file as it is now: words for steps that are
+// still there are kept; steps that are gone are dropped; lists that changed length keep the file's
+function onto(file, draft) {
+  const out = JSON.parse(JSON.stringify(file));
+  for (const k of ["master", "done_heading", "ready_heading", "last_button"]) if (typeof draft[k] === "string") out[k] = draft[k];
+  for (const k of ["hints", "dead"]) for (const f of Object.keys(out[k] || {})) if (typeof draft[k]?.[f] === "string") out[k][f] = draft[k][f];
+  for (const k of ["parts", "between"]) if (Array.isArray(draft[k]) && draft[k].length === out[k].length) out[k] = draft[k].slice();
+  for (const id of Object.keys(out.steps)) if (draft.steps?.[id]) out.steps[id] = Object.assign({}, out.steps[id], draft.steps[id]);
+  return out;
+}
+
+async function start() {
+  let file = null;
+  try { const r = await fetch("tutorial-text", { cache: "no-store" }); if (r.ok) file = await r.json(); } catch (e) {}
+  if (!file) { say("Run Edit tutorial.bat: it loads and saves the game's file for you.", true); return; }
+  served = true;
+  let draft = null;
+  try { draft = JSON.parse(localStorage.getItem(STORE) || "null"); } catch (e) {}
+  if (draft) draft = onto(file, draft);
+  if (draft && JSON.stringify(draft) !== JSON.stringify(file)) {
+    ORIGINAL = JSON.parse(localStorage.getItem(STORE + "-original") || "null") || file;
+    text = draft; say("Loaded, with changes you hadn't saved yet. Press Save to keep them.");
+  } else {
+    ORIGINAL = file;                                 // (nothing unsaved: "was:" compares with the file as it is)
+    try { localStorage.removeItem(STORE); } catch (e) {}
+    text = JSON.parse(JSON.stringify(file)); say("Loaded data/tutorial_text.json.");
+  }
+  try { localStorage.setItem(STORE + "-original", JSON.stringify(ORIGINAL)); } catch (e) {}
+  draw();
+}
+start();
+</script>
+</body>
+</html>
